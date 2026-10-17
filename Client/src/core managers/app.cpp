@@ -87,7 +87,8 @@ void App::Init() {
             UIButton* btn = static_cast<UIButton*>(N->m_Element);
             btn->OnPress = []() {
                 ServerProperties props = {"127.0.0.1", "27015"};
-                GApp->m_LocalServer = new Server(props);
+                GApp->m_LocalServer = new Server;
+                GApp->m_LocalServer->Create(props);
                 GApp->state = GameState::Multiplayer;
             };
         }
@@ -134,7 +135,12 @@ void App::Init() {
         if(n->m_Name == "BackToMenu") {
             UIButton* btn = static_cast<UIButton*>(n->m_Element);
             btn->OnPress = []() {
-                GApp->waitingFrames = 1;
+                GApp->m_ClientNetworkManager.Disconnect();
+                if(GApp->m_LocalServer) {
+                    GApp->m_LocalServer->Terminate();
+                    delete GApp->m_LocalServer;
+                }
+                GApp->state = GameState::MainMenu;
             };
         }
     }
@@ -179,10 +185,11 @@ void App::Loop() {
                 break;
             }
             case GameState::Multiplayer: {
-                if(GApp->m_ClientNetworkManager.connectState != ClientConnectionState::Connected) GApp->m_ClientNetworkManager.Connect("127.0.0.1", 27015);
+                if(GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Disconnected) GApp->m_ClientNetworkManager.Connect("127.0.0.1", 27015);
                 else if (!m_MPWorld) m_MPWorld = new MPWorld;
                 else {
                     Canvas* debugMenuHUD = m_TempMod->GetAllCanvases()["DebugMenuHUD"];
+                    debugMenuHUD->Tick();
                     m_MPWorld->m_ClientEntityManager.InterpolateCamera(deltaTime);
 
                     proj = infinitePerspectiveReversedZ(glm::radians(FOV), Width / static_cast<float>(Height), 0.1);

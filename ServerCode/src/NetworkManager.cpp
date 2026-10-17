@@ -9,7 +9,7 @@
 
 #pragma comment(lib, "Ws2_32.lib")
 
-int iResult, iSendResult;
+int iResult;
 
 #include "Server.h"
 //#include "Helpers/NetworkUtilities.h"
@@ -17,7 +17,7 @@ int iResult, iSendResult;
 
 
 
-NetworkManager::NetworkManager(char* IP, char* Port) {
+bool NetworkManager::Create(char* IP, char* Port) {
     std::cout << "Server will start on IP: " << IP << ", and PORT: " << Port <<"\n";
 
     WSADATA wsaData;
@@ -41,7 +41,7 @@ NetworkManager::NetworkManager(char* IP, char* Port) {
     if (iResult != 0) {
         std::cout << "getaddrinfo failed: " << iResult << std::endl;
         WSACleanup();
-        exit(EXIT_FAILURE);
+        return false;
     }
     unsigned long mode = 1;
 
@@ -51,7 +51,7 @@ NetworkManager::NetworkManager(char* IP, char* Port) {
         std::cout << "Couldn't create the server socket because: " << WSAGetLastError() << std::endl;
         freeaddrinfo(result);
         WSACleanup();
-        exit(EXIT_FAILURE);
+        return false;
     }
     ioctlsocket(TCPSocket, FIONBIO, &mode);
 
@@ -61,15 +61,14 @@ NetworkManager::NetworkManager(char* IP, char* Port) {
         freeaddrinfo(result);
         closesocket(TCPSocket);
         WSACleanup();
-        exit(EXIT_FAILURE);
+        return false;
     }
-    freeaddrinfo(result);
 
     if (listen(TCPSocket, SOMAXCONN ) == SOCKET_ERROR ) {
         std::cout << "Couldn't start listening because: " << WSAGetLastError() << std::endl;
         closesocket(TCPSocket);
         WSACleanup();
-        exit(EXIT_FAILURE);
+        return false;
     }
 
 
@@ -82,12 +81,15 @@ NetworkManager::NetworkManager(char* IP, char* Port) {
     }
     ioctlsocket(UDPSocket, FIONBIO, &mode);
 
-    sockaddr_in serverAddr;
-    serverAddr.sin_family = AF_INET;
-    serverAddr.sin_addr.s_addr = INADDR_ANY;
-    serverAddr.sin_port = htons(27015);
-    iResult = bind(UDPSocket, (sockaddr*)&serverAddr, sizeof(serverAddr));
-    if(iResult )
+    iResult = bind(UDPSocket, result->ai_addr, (int)result->ai_addrlen);
+    if(iResult == SOCKET_ERROR) {
+        std::cout << "Couldn't bind UDP socket to server because: " << WSAGetLastError() << std::endl;
+        freeaddrinfo(result);
+        closesocket(TCPSocket);
+        WSACleanup();
+        return false;
+    }
+    freeaddrinfo(result);
 
 
 
@@ -96,8 +98,9 @@ NetworkManager::NetworkManager(char* IP, char* Port) {
     RecieveThread = std::thread(&NetworkManager::RecieveLoop, this);
 
     std::cout << "Networking part of the server started successfully" << std::endl;
+    return true;
 }
-NetworkManager::~NetworkManager() {
+void NetworkManager::Terminate() {
     threadRunning = false;
 
     closesocket(TCPSocket);
@@ -201,8 +204,7 @@ void NetworkManager::SendAllClientsRemovingAChunk(Chunk* c) {
 }
 void NetworkManager::SendAllClientsEntityAdd(uint64_t ID) {
     for(auto& client : connectedClients) {
-        if(client.connectionState == Connected)
-        SendEntityAdd(client.ClientSocket, ID);
+        if(client.connectionState == Connected) SendEntityAdd(client.ClientSocket, ID);
     }
 }
 void NetworkManager::SendAllClientsEntityRemove(uint64_t ID) {
@@ -244,11 +246,33 @@ void NetworkManager::RecieveLoop() {
         }
 
         {
-            for(auto& client : connectedClients) {
-                if(client.connectionState == ConnectionState::Connected) TCPRecieve(client);
+            std::lock_guard<std::mutex> lock(clientsMutex);
+            for(auto it = connectedClients.begin(); it != connectedClients.end(); ) {
+                ConnectionData& client = *it;
+                if(client.connectionState == ConnectionState::Connected) {
+                    static char TCPRecieveBuffer[1400];
+                    int result = recv(client.ClientSocket, TCPRecieveBuffer, sizeof(TCPRecieveBuffer), 0);
+                    if(result > 0) {
+                        if(TCPRecieveBuffer[0] == (char)TCPPacketType::ClientDisconnect) {
+                            std::cout << "Client: " << client.ConnectionID << ", Has Disconnected\n";
+
+                            shutdown(client.ClientSocket, SD_BOTH);
+                            static char dummyBuffer[512];
+                            int bytesRead;
+                            do {
+                                bytesRead = recv(client.ClientSocket, dummyBuffer, sizeof(dummyBuffer), 0);
+                            } while (bytesRead > 0);
+                            closesocket(client.ClientSocket);
+                            it = connectedClients.erase(it);
+                            continue;
+                        }
+                    }
+                }
+
+                ++it;
             }
-            UDPRecieve();
         }
+        UDPRecieve();
         std::this_thread::sleep_for(std::chrono::milliseconds(33));
     }
 }

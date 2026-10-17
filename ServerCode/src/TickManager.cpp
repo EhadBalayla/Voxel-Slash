@@ -3,11 +3,13 @@
 #include <iostream>
 #include <chrono>
 
-TickManager::TickManager() {
+bool TickManager::Create() {
     tickThread = std::thread(&TickManager::TickLoop, this);
     std::cout << "Started off the ticking thread\n";
+
+    return true;
 }
-TickManager::~TickManager() {
+void TickManager::Terminate() {
     ThreadLooping = false;
     tickThread.join();
     std::cout << "Stopped the ticking thread\n";

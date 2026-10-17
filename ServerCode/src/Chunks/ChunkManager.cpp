@@ -11,15 +11,17 @@
 #define SERVER_TEMP_LOD_COUNT 1 //defining a temporary LOD count for the server, until i'll add a setting for otherwise
 #define SERVER_TEMP_RENDER_DISTANCE 2 //defining a temporary render distance for the server, until i'll add a setting for otherwise
 
-ChunkManager::ChunkManager() : m_ChunkProvider(this) {
+bool ChunkManager::Create() {
     chunksUpdater = std::thread(&ChunkManager::chunksUpdaterLoop, this);
     for(auto& t : GenThread) {
         t = std::thread(&ChunkManager::GenWorker, this);
     }
 
-    std::cout << "Started the chunk manager" << std::endl;
+    std::cout << "Started all the worker threads for chunk generation" << std::endl;
+
+    return true;
 }
-ChunkManager::~ChunkManager() {
+void ChunkManager::Terminate() {
     ThreadRunning = false;
     updaterCV.notify_all();
     GenCV.notify_all();

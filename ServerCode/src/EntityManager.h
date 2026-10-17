@@ -6,9 +6,6 @@
 
 class EntityManager {
 public:
-    EntityManager();
-    ~EntityManager();
-
     void TickEntities();
 
     uint64_t SpawnEntity(std::string EntityType, glm::dvec3 Position = glm::dvec3(0.0), float Rotation = 0.0f); //spawns an entity based on type and returns the ID for the spawned entity

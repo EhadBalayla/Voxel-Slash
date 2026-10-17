@@ -12,13 +12,13 @@ struct ServerProperties {
 
 class Server {
 public:
-    Server(ServerProperties& properties);
+    Server();
 
-    //bool Create();
-    //bool Terminate();
+    bool Create(ServerProperties& properties);
+    void Terminate();
 
     NetworkManager m_NetworkManager;
-    EntityManager m_EntityManager;
+    EntityManager m_EntityManager; //this one specifically is a data holder for entities, it doesn't create threads
     ChunkManager m_ChunkManager;
     Registery m_Registery;
     TickManager m_TickManager;

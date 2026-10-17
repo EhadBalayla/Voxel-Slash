@@ -9,8 +9,10 @@
 
 class ChunkManager {
 public:
-    ChunkManager();
-    ~ChunkManager();
+    ChunkManager() : m_ChunkProvider(this) {}
+
+    bool Create();
+    void Terminate();
 
     void UpdateChunks(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ, int64_t PrevChunkX, int64_t PrevChunkY, int64_t PrevChunkZ);
 

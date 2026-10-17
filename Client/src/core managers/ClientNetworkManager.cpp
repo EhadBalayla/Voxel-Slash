@@ -65,7 +65,16 @@ void ClientNetworkManager::Connect(const char* IP, int PORT) {
     disconnectSleepCV.notify_one();
 }
 void ClientNetworkManager::Disconnect() {
-    
+    TCPPacketType type = TCPPacketType::ClientDisconnect;
+    connectState = ClientConnectionState::Disconnected;
+    send(TCPClientSocket, (const char*)&type, sizeof(type), 0);
+    shutdown(TCPClientSocket, SD_BOTH);
+    TCPSent = false;
+    TCPRecieved = false;
+    UDPSent = false;
+    UDPRecieved = false;
+    closesocket(TCPClientSocket);
+    TCPClientSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 }
 
 void ClientNetworkManager::SendInputSnapshot() {
@@ -83,12 +92,6 @@ void ClientNetworkManager::SendInputSnapshot() {
 
 
 void ClientNetworkManager::RecieveLoop() {
-    bool TCPSent = false;
-    bool TCPRecieved = false;
-    bool UDPSent = false;
-    bool UDPRecieved = false;
-
-
     while(ThreadsRunning) {
         std::unique_lock<std::mutex> lock(disconnectSleepMTX);
         disconnectSleepCV.wait(lock, [&]{return connectState != ClientConnectionState::Disconnected || !ThreadsRunning; });
@@ -198,11 +201,11 @@ void ClientNetworkManager::TCPRecieve() {
         }
         else if (bytesRead == 0) {
             std::cout << "[Network] Connection lost (Peer disconnected).\n";
-             return;
+            return;
         }
         else {
             int error = WSAGetLastError();
-            if (error == WSAEWOULDBLOCK) {
+            if (error == WSAEWOULDBLOCK) {  
                 break;
             }
             std::cout << "[Network Error] recv failed with code: " << error << "\n";

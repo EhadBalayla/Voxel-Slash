@@ -2,12 +2,6 @@
 #include "Server.h"
 #include <iostream>
 
-EntityManager::EntityManager() {
-    std::cout << "Started the entity manager\n";
-}
-EntityManager::~EntityManager() {
-    std::cout << "Ended the entity manager\n";
-}
 
 void EntityManager::TickEntities() {
     std::lock_guard<std::mutex> lock(enttArrMTX);

@@ -12,8 +12,13 @@ int main() {
 
     ServerProperties props = {gatheredIP.data(), gatheredPort.data() };
 
-    Server server(props); //literally starts the entire actual server LMAOOOO
-    std::cout << "Hello server" << std::endl;
+    Server server; //literally starts the entire actual server LMAOOOO
+    if(server.Create(props)) {
+        std::cout << "successfully created a server BOIIII\n";
+    } else {
+        std::cout << "Server creation unsuccessful\n";
+        return 1;
+    }
     while(true) {
         std::string cmd;
         std::cin >> cmd;

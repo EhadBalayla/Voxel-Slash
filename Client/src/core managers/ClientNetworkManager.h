@@ -35,6 +35,11 @@ private:
     std::condition_variable disconnectSleepCV;
     std::mutex disconnectSleepMTX;
 
+    bool TCPSent = false;
+    bool TCPRecieved = false;
+    bool UDPSent = false;
+    bool UDPRecieved = false;
+
     void UDPRecieve();
     void TCPRecieve();
     std::vector<char> streamBuffer;

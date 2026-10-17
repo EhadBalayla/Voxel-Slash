@@ -13,7 +13,8 @@ enum class TCPPacketType : uint8_t {
     ChunkPacket,
     EntityAddPacket,
     EntityRemovePacket,
-    ChunkRemovePacket
+    ChunkRemovePacket,
+    ClientDisconnect
 };
 
 #pragma pack(push, 1)

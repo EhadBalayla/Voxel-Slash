@@ -5,8 +5,8 @@ constexpr float tickDuration = 1.0f / 20.0f; //20 ticks per second
 
 class TickManager {
 public:
-    TickManager();
-    ~TickManager();
+    bool Create();
+    void Terminate();
 private:
     std::thread tickThread;
 

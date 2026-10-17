@@ -31,8 +31,8 @@ class Chunk;
 
 class NetworkManager {
 public:
-    NetworkManager(char* IP, char* Port);
-    ~NetworkManager();
+    bool Create(char* IP, char* Port);
+    void Terminate();
 
     void SendEntitiesData(); //sends entities data to all connected clients
     void SendChunksData(SOCKET s); //temporary, simply sends all chunks to a client
