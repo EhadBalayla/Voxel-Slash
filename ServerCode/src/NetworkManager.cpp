@@ -232,6 +232,22 @@ void NetworkManager::QueueTCPPacket(SOCKET socketTo, TCPPacketType type, void* p
 void NetworkManager::RecieveLoop() {
     while(threadRunning) {
         FlushTCPPackets();
+
+        fd_set readSet;
+        FD_ZERO(&readSet);
+        
+        FD_SET(UDPSocket, &readSet);
+        FD_SET(TCPSocket, &readSet);
+        for (ConnectionData& client : connectedClients) {
+            FD_SET(client.ClientSocket, &readSet);
+        }
+
+        int activity = select(0, &readSet, NULL, NULL, NULL);
+
+        if (activity == SOCKET_ERROR) {
+            break; 
+        }
+
         SOCKET ClientSocket = accept(TCPSocket, NULL, NULL);
         if (ClientSocket != INVALID_SOCKET) {
             ConnectionData connection;
@@ -273,7 +289,7 @@ void NetworkManager::RecieveLoop() {
             }
         }
         UDPRecieve();
-        std::this_thread::sleep_for(std::chrono::milliseconds(33));
+        //std::this_thread::sleep_for(std::chrono::milliseconds(33));
     }
 }
 

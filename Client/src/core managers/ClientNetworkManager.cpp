@@ -137,9 +137,22 @@ void ClientNetworkManager::RecieveLoop() {
                 break;
             }
             case ClientConnectionState::Connected: {
+                fd_set readSet;
+                FD_ZERO(&readSet);
+
+                FD_SET(TCPClientSocket, &readSet);
+                FD_SET(UDPClientSocket, &readSet);
+            
+                int activity = select(0, &readSet, NULL, NULL, NULL);
+            
+                if (activity == SOCKET_ERROR) {
+                    break; 
+                }
+
                 TCPRecieve();
                 UDPRecieve();
                 SendInputSnapshot();
+                continue;
                 break;
             }
         }
