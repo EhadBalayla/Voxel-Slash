@@ -18,6 +18,7 @@ public:
     void RetryConnecting();
     void Disconnect();
 
+    sockaddr_in currentAddress;
     ClientConnectionState connectState = ClientConnectionState::Disconnected;
     uint64_t ConnectionID = 0;
     uint64_t PlayerEntityID = 0;

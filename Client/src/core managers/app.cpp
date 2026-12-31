@@ -188,7 +188,7 @@ void App::Loop() {
             case GameState::Multiplayer: {
                 if(GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Disconnected) {
                     GApp->m_ClientNetworkManager.StartConnecting("127.0.0.1", 27015);
-                    WaitTime = 0.0f;
+                    WaitTime = 0.2f;
                 }
                 else if (GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Connecting) {
                     if(WaitTime >= 0.2f) {

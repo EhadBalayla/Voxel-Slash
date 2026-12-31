@@ -31,34 +31,21 @@ void ClientNetworkManager::ShutdownNetwork() {
 
 }
 void ClientNetworkManager::StartConnecting(const char* IP, uint16_t PORT) {
-    sockaddr_in addr;
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(PORT);
-    inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-
-    PacketType packet = PacketType::ClientToServerHandshake;
-    sendto(UDPSocket, (char*)&packet, 1, 0, (sockaddr*)&addr, (int)sizeof(addr));
+    currentAddress = {};
+    currentAddress.sin_family = AF_INET;
+    currentAddress.sin_port = htons(PORT);
+    inet_pton(AF_INET, "127.0.0.1", &currentAddress.sin_addr);
 
     connectState = ClientConnectionState::Connecting;
 }
 void ClientNetworkManager::RetryConnecting() {
-    sockaddr_in addr;
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(27015);
-    inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-
     PacketType packet = PacketType::ClientToServerHandshake;
-    sendto(UDPSocket, (char*)&packet, 1, 0, (sockaddr*)&addr, (int)sizeof(addr));
+    sendto(UDPSocket, (char*)&packet, 1, 0, (sockaddr*)&currentAddress, (int)sizeof(currentAddress));
 }
 void ClientNetworkManager::Disconnect() {
-    sockaddr_in addr;
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(27015);
-    inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-
     ClientToServerDiconnectionPacket packet;
     packet.ConnectionID = ConnectionID;
-    sendto(UDPSocket, (char*)&packet, sizeof(packet), 0, (sockaddr*)&addr, (int)sizeof(addr));
+    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, PacketType::ClientToServerDisconnection, packet, currentAddress);
 
     connectState = ClientConnectionState::Disconnected;
 

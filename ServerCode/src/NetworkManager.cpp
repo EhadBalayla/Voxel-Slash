@@ -73,7 +73,7 @@ void NetworkManager::SendEntitiesData() {
                 data.pos = e.Position;
                 data.rot = e.Rotation;
 
-                sendto(UDPServerSocket, (char*)&data, sizeof(data), 0, (sockaddr*)&client.udpAddr, sizeof(sockaddr_in));
+                SendPacket<EntityPacket>(UDPServerSocket, PacketType::EntityPacketType, data, client.udpAddr);
             }
         //}
     }
@@ -116,12 +116,13 @@ void NetworkManager::ServerLoop() {
                     ServerToClientHandshakePacket BackPacket;
                     BackPacket.ConnectionID = newConnection.ConnectionID;
                     BackPacket.PlayerEntityID = newConnection.PlayerEntityID;
-                    sendto(UDPServerSocket, (char*)&BackPacket, sizeof(BackPacket), 0, (sockaddr*)&addr, (int)sizeof(addr));
+                    SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, PacketType::ServerToClientHandshake, BackPacket, addr);
                 }
                 else { //this means the connection already exists but is still in a "Connecting" state on the client side hence why it is repeating the packet
                     ServerToClientHandshakePacket BackPacket;
                     BackPacket.ConnectionID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].ConnectionID;
-                    sendto(UDPServerSocket, (char*)&BackPacket, sizeof(BackPacket), 0, (sockaddr*)&addr, (int)sizeof(addr));
+                    BackPacket.PlayerEntityID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].PlayerEntityID;
+                    SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, PacketType::ServerToClientHandshake, BackPacket, addr);
                 }
                 break;
             }
