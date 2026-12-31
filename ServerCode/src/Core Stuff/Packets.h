@@ -4,55 +4,33 @@
 #include "Chunk.h"
 #include <glm/glm.hpp>
 
-enum class UDPPacketType : uint8_t {
-    EntityTransformPacket,
-    InputState,
-    HandshakePacket
-};
-enum class TCPPacketType : uint8_t {
-    ChunkPacket,
-    EntityAddPacket,
-    EntityRemovePacket,
-    ChunkRemovePacket,
-    ClientDisconnect
+enum class PacketType : uint8_t {
+    ClientToServerHandshake,
+    ServerToClientHandshake,
+    ClientToServerDisconnection,
 };
 
 #pragma pack(push, 1)
-//UDP packets
+struct ServerToClientHandshakePacket {
+    PacketType type = PacketType::ServerToClientHandshake;
+    uint64_t ConnectionID = 0;
+};
+struct ClientToServerDiconnectionPacket {
+    PacketType type = PacketType::ClientToServerDisconnection;
+    uint64_t ConnectionID = 0;
+};
 struct EntityPacket {
-    UDPPacketType type = UDPPacketType::EntityTransformPacket;
+    PacketType type;
     uint64_t EntityID;
     glm::dvec3 pos;
     float rot;
 };
 struct InputStatePacket {
-    UDPPacketType type = UDPPacketType::InputState;
+    PacketType type;
     uint64_t ConnectionID;
     bool ForwardInput;
     bool BackwardInput;
     bool LeftInput;
     bool RightInput;
-};
-
-//TCP packets
-struct TCPPacketHeader {
-    uint32_t packetSize;
-    TCPPacketType packetType;
-};
-struct ChunkPacketPayload {
-    int LOD;
-    int64_t ChunkX, ChunkY, ChunkZ;
-    BlockType m_Blocks[VOXEL_ARRAY_SIZE];
-    bool HasAnything;
-};
-struct ChunkRemovePacketPayload {
-    int64_t ChunkX, ChunkY, ChunkZ;
-    int LOD;
-};
-struct EntityAddPacketPayload {
-    uint64_t EntityID;
-};
-struct EntityRemovePacketPayload {
-    uint64_t EntityID;
 };
 #pragma pack(pop)

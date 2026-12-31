@@ -86,7 +86,7 @@ void App::Init() {
         if(N->m_Name == "SP Button") {
             UIButton* btn = static_cast<UIButton*>(N->m_Element);
             btn->OnPress = []() {
-                ServerProperties props = {"127.0.0.1", "27015"};
+                ServerProperties props = {"127.0.0.1", 27015};
                 GApp->m_LocalServer = new Server;
                 GApp->m_LocalServer->Create(props);
                 GApp->state = GameState::Multiplayer;
@@ -139,6 +139,7 @@ void App::Init() {
                 if(GApp->m_LocalServer) {
                     GApp->m_LocalServer->Terminate();
                     delete GApp->m_LocalServer;
+                    GApp->m_LocalServer = nullptr;
                 }
                 GApp->state = GameState::MainMenu;
             };
@@ -313,34 +314,34 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         }
         if(key == GLFW_KEY_W) {
             if(action == GLFW_PRESS) {
-                GApp->m_ClientNetworkManager.IsWalkForward = true;
+                
             }
             else if(action == GLFW_RELEASE) {
-                GApp->m_ClientNetworkManager.IsWalkForward = false;
+                
             }
         }
         if(key == GLFW_KEY_S) {
             if(action == GLFW_PRESS) {
-                GApp->m_ClientNetworkManager.IsWalkBackwards = true;
+                
             }
             else if(action == GLFW_RELEASE) {
-                GApp->m_ClientNetworkManager.IsWalkBackwards = false;
+                
             }
         }
         if(key == GLFW_KEY_A) {
             if(action == GLFW_PRESS) {
-                GApp->m_ClientNetworkManager.IsWalkLeft = true;
+                
             }
             else if(action == GLFW_RELEASE) {
-                GApp->m_ClientNetworkManager.IsWalkLeft = false;
+                
             }
         }
         if(key == GLFW_KEY_D) {
             if(action == GLFW_PRESS) {
-                GApp->m_ClientNetworkManager.IsWalkRight = true;
+                
             }
             else if(action == GLFW_RELEASE) {
-                GApp->m_ClientNetworkManager.IsWalkRight = false;
+                
             }
         }
     }

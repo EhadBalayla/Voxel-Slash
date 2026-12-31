@@ -33,7 +33,6 @@ void ChunkProvider::UnprovideChunk(int64_t ChunkX, int64_t ChunkY, int64_t Chunk
         c = map[glm::i64vec3(ChunkX, ChunkY, ChunkZ)];
         map.erase(glm::i64vec3(ChunkX, ChunkY, ChunkZ));
     }
-    GServer->m_NetworkManager.SendAllClientsRemovingAChunk(c);
     delete c;
     std::cout << "[SERVER]: Deleted chunk at: " << ChunkX << ", " << ChunkY << ", " << ChunkZ << "... at LOD level: " << LOD <<"\n";
 }

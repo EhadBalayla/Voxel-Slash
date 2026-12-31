@@ -160,9 +160,6 @@ void ChunkManager::GenWorker() {
             c->IsGenerated = true;
         //}
         c->IsGenerating = false;
-
-
-        GServer->m_NetworkManager.SendAllClientsASingleChunk(c);
     }
 }
 

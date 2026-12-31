@@ -7,7 +7,7 @@
 
 struct ServerProperties {
     char* IP;
-    char* PORT;
+    uint16_t PORT;
 };
 
 class Server {

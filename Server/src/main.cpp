@@ -2,15 +2,8 @@
 #include "Server.h"
 
 int main() {
-    std::string gatheredIP;
-    std::string gatheredPort;
 
-    std::cout << "Please enter an IP Address: ";
-    std::cin >> gatheredIP;
-    std::cout << "Please enter a PORT: ";
-    std::cin >> gatheredPort;
-
-    ServerProperties props = {gatheredIP.data(), gatheredPort.data() };
+    ServerProperties props = {"127.0.0.1", 27015 };
 
     Server server; //literally starts the entire actual server LMAOOOO
     if(server.Create(props)) {
