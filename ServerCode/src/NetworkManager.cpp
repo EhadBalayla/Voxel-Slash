@@ -59,6 +59,28 @@ void NetworkManager::Terminate() {
     WSACleanup();
 }
 
+#include "Server.h"
+
+void NetworkManager::SendEntitiesData() {
+    std::lock_guard<std::mutex> lock(ClientsMutex);
+    if(m_ConnectedClients.empty()) return;
+
+    for(auto& client : m_ConnectedClients) {
+        //if(client.connectionState == ConnectionState::Connected) {
+            for(auto& e : GServer->m_EntityManager.GetAllEntities()) {
+                EntityPacket data;
+                data.EntityID = e.ID;
+                data.pos = e.Position;
+                data.rot = e.Rotation;
+
+                sendto(UDPServerSocket, (char*)&data, sizeof(data), 0, (sockaddr*)&client.udpAddr, sizeof(sockaddr_in));
+            }
+        //}
+    }
+}
+
+
+
 char recieveBuff[1400];
 void NetworkManager::ServerLoop() {
     while(ThreadRunning) {
@@ -75,10 +97,14 @@ void NetworkManager::ServerLoop() {
                     ConnectionData newConnection;
                     newConnection.udpAddr = addr;
                     newConnection.ConnectionID = connectionToken;
+                    newConnection.PlayerEntityID = GServer->m_EntityManager.SpawnEntity("Player");
 
-                    m_ConnectedClients.push_back(newConnection);
-                    ConnectionIDToIndex[newConnection.ConnectionID] = m_ConnectedClients.size() - 1;
-                    PackedAddressToIndex[packedAddr] = m_ConnectedClients.size() - 1;
+                    {
+                        std::lock_guard<std::mutex> lock(ClientsMutex);
+                        m_ConnectedClients.push_back(newConnection);
+                        ConnectionIDToIndex[newConnection.ConnectionID] = m_ConnectedClients.size() - 1;
+                        PackedAddressToIndex[packedAddr] = m_ConnectedClients.size() - 1;
+                    }
 
                     std::cout << "A Client Connected With Connection ID - " << newConnection.ConnectionID << "\n";
 
@@ -89,6 +115,7 @@ void NetworkManager::ServerLoop() {
                     //sends back to the client a packet for a handshake back
                     ServerToClientHandshakePacket BackPacket;
                     BackPacket.ConnectionID = newConnection.ConnectionID;
+                    BackPacket.PlayerEntityID = newConnection.PlayerEntityID;
                     sendto(UDPServerSocket, (char*)&BackPacket, sizeof(BackPacket), 0, (sockaddr*)&addr, (int)sizeof(addr));
                 }
                 else { //this means the connection already exists but is still in a "Connecting" state on the client side hence why it is repeating the packet
@@ -101,18 +128,21 @@ void NetworkManager::ServerLoop() {
             case PacketType::ClientToServerDisconnection: {
                 ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)recieveBuff;
 
-                size_t index = ConnectionIDToIndex[packet->ConnectionID];
-                ConnectionIDToIndex.erase(packet->ConnectionID);
-                PackedAddressToIndex.erase(packedAddr);
+                {
+                    std::lock_guard<std::mutex> lock(ClientsMutex);
+                    size_t index = ConnectionIDToIndex[packet->ConnectionID];
+                    ConnectionIDToIndex.erase(packet->ConnectionID);
+                    PackedAddressToIndex.erase(packedAddr);
 
-                if(m_ConnectedClients.size() - 1 == index) {
-                    m_ConnectedClients.pop_back();
-                }
-                else {
-                    ConnectionData& LastClient = m_ConnectedClients.back();
-                    m_ConnectedClients[index] = LastClient;
-                    ConnectionIDToIndex[LastClient.ConnectionID] = index;
-                    m_ConnectedClients.pop_back();
+                    if(m_ConnectedClients.size() - 1 == index) {
+                        m_ConnectedClients.pop_back();
+                    }
+                    else {
+                        ConnectionData& LastClient = m_ConnectedClients.back();
+                        m_ConnectedClients[index] = LastClient;
+                        ConnectionIDToIndex[LastClient.ConnectionID] = index;
+                        m_ConnectedClients.pop_back();
+                    }
                 }
                 
                 std::cout << "A Client Disconnected With Connection ID - " << packet->ConnectionID << "\n";

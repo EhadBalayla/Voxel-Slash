@@ -21,6 +21,8 @@ void TickManager::TickLoop() {
         
         GServer->m_EntityManager.TickEntities();
 
+        GServer->m_NetworkManager.SendEntitiesData();
+
         auto tickEnd = std::chrono::steady_clock::now();
         std::chrono::duration<float> elapsed = tickEnd - tickStart;
         float timeToWait = tickDuration - elapsed.count();

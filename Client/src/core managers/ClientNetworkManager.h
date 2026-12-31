@@ -20,6 +20,7 @@ public:
 
     ClientConnectionState connectState = ClientConnectionState::Disconnected;
     uint64_t ConnectionID = 0;
+    uint64_t PlayerEntityID = 0;
     
     SOCKET UDPSocket = INVALID_SOCKET;
     std::thread NetworkThread;

@@ -4,6 +4,8 @@
 #include <ws2tcpip.h>
 #pragma comment(lib, "Ws2_32.lib")
 
+#undef CreateWindow
+
 #include <iostream>
 
 
@@ -63,6 +65,7 @@ void ClientNetworkManager::Disconnect() {
     std::cout << "So i ended up disconnecting from the server\n";
 }
 
+#include "app.h"
 char clientRecieveBuff[1400];
 void ClientNetworkManager::NetworkThreadLoop() {
     while(ThreadRunning) {
@@ -76,9 +79,20 @@ void ClientNetworkManager::NetworkThreadLoop() {
             case PacketType::ServerToClientHandshake: {
                 ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)clientRecieveBuff;
                 ConnectionID = packet->ConnectionID;
+                PlayerEntityID = packet->PlayerEntityID;
 
                 connectState = ClientConnectionState::Connected;
                 std::cout << "I managed to connect to the server with a connection ID of - " << ConnectionID << "\n";
+                break;
+            }
+            case PacketType::EntityPacketType: {
+                std::cout << "got a entity packet\n";
+
+                EntityPacket* packet = (EntityPacket*)clientRecieveBuff;
+                if(packet->EntityID == PlayerEntityID) {
+                    GApp->m_MPWorld->m_ClientEntityManager.playerPos = packet->pos;
+                    GApp->m_MPWorld->m_ClientEntityManager.playerRot = packet->rot;
+                }
                 break;
             }
         }

@@ -195,6 +195,7 @@ void App::Loop() {
                         WaitTime = 0.0f;
                         GApp->m_ClientNetworkManager.RetryConnecting();
                     }
+                    WaitTime += deltaTime;
                 }
                 else if (!m_MPWorld) m_MPWorld = new MPWorld;
                 else {

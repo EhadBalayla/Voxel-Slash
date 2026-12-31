@@ -1,6 +1,7 @@
 #pragma once
 #include <WinSock2.h>
 #include <thread>
+#include <mutex>
 #include <vector>
 #include <unordered_map>
 
@@ -13,15 +14,20 @@ struct ConnectionData {
     ConnectionState connectionState = ConnectionState::Connecting;
     sockaddr_in udpAddr;
     uint64_t ConnectionID;
+    uint64_t PlayerEntityID;
 };
 
 class NetworkManager {
 public:
     bool Create(char* IP, uint16_t Port);
     void Terminate();
+
+    //those methods are temporary and i am not sure if i want to replicate the same code i had before but for now i'll just get it
+    void SendEntitiesData();
 private:
     //the networking shenanigans
     SOCKET UDPServerSocket;
+    std::mutex ClientsMutex;
     std::thread ServerThread;
     bool ThreadRunning = true;
     void ServerLoop();
