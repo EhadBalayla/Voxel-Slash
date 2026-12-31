@@ -32,4 +32,5 @@ private:
     uint64_t connectionToken = 0;
     std::vector<ConnectionData> m_ConnectedClients;
     std::unordered_map<uint64_t, size_t> ConnectionIDToIndex;
+    std::unordered_map<uint64_t, size_t> PackedAddressToIndex;
 };

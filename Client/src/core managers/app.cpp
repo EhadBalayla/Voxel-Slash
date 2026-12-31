@@ -186,7 +186,16 @@ void App::Loop() {
                 break;
             }
             case GameState::Multiplayer: {
-                if(GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Disconnected) GApp->m_ClientNetworkManager.Connect("127.0.0.1", 27015);
+                if(GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Disconnected) {
+                    GApp->m_ClientNetworkManager.StartConnecting("127.0.0.1", 27015);
+                    WaitTime = 0.0f;
+                }
+                else if (GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Connecting) {
+                    if(WaitTime >= 0.2f) {
+                        WaitTime = 0.0f;
+                        GApp->m_ClientNetworkManager.RetryConnecting();
+                    }
+                }
                 else if (!m_MPWorld) m_MPWorld = new MPWorld;
                 else {
                     Canvas* debugMenuHUD = m_TempMod->GetAllCanvases()["DebugMenuHUD"];

@@ -14,7 +14,8 @@ public:
     void InitializeNetwork();
     void ShutdownNetwork();
 
-    void Connect(const char* IP, uint16_t PORT);
+    void StartConnecting(const char* IP, uint16_t PORT);
+    void RetryConnecting();
     void Disconnect();
 
     ClientConnectionState connectState = ClientConnectionState::Disconnected;

@@ -6,6 +6,13 @@
 
 #include <iostream>
 
+//helper method
+inline uint64_t PackAddress(const sockaddr_in& addr) {
+    return (static_cast<uint64_t>(addr.sin_addr.s_addr) << 16) |
+            static_cast<uint64_t>(addr.sin_port);
+}
+
+
 bool NetworkManager::Create(char* IP, uint16_t Port) {
     std::cout << "Server will start on IP: " << IP << ", and PORT: " << Port <<"\n";
 
@@ -60,27 +67,35 @@ void NetworkManager::ServerLoop() {
         recvfrom(UDPServerSocket, recieveBuff, sizeof(recieveBuff), 0, (sockaddr*)&addr, (int*)&len);
 
 
-
+        uint64_t packedAddr = PackAddress(addr);
         PacketType type = (PacketType)recieveBuff[0];
         switch(type) {
             case PacketType::ClientToServerHandshake: {
-                ConnectionData newConnection;
-                newConnection.udpAddr = addr;
-                newConnection.ConnectionID = connectionToken;
+                if(PackedAddressToIndex.find(packedAddr) == PackedAddressToIndex.end()) { //this means the connection is a brand new one
+                    ConnectionData newConnection;
+                    newConnection.udpAddr = addr;
+                    newConnection.ConnectionID = connectionToken;
 
-                m_ConnectedClients.push_back(newConnection);
-                ConnectionIDToIndex[newConnection.ConnectionID] = m_ConnectedClients.size() - 1;
+                    m_ConnectedClients.push_back(newConnection);
+                    ConnectionIDToIndex[newConnection.ConnectionID] = m_ConnectedClients.size() - 1;
+                    PackedAddressToIndex[packedAddr] = m_ConnectedClients.size() - 1;
 
-                std::cout << "A Client Connected With Connection ID - " << newConnection.ConnectionID << "\n";
+                    std::cout << "A Client Connected With Connection ID - " << newConnection.ConnectionID << "\n";
 
-                ++connectionToken;
+                    ++connectionToken;
 
 
 
-                //sends back to the client a packet for a handshake back
-                ServerToClientHandshakePacket BackPacket;
-                BackPacket.ConnectionID = newConnection.ConnectionID;
-                sendto(UDPServerSocket, (char*)&BackPacket, sizeof(BackPacket), 0, (sockaddr*)&newConnection.udpAddr, (int)sizeof(addr));
+                    //sends back to the client a packet for a handshake back
+                    ServerToClientHandshakePacket BackPacket;
+                    BackPacket.ConnectionID = newConnection.ConnectionID;
+                    sendto(UDPServerSocket, (char*)&BackPacket, sizeof(BackPacket), 0, (sockaddr*)&addr, (int)sizeof(addr));
+                }
+                else { //this means the connection already exists but is still in a "Connecting" state on the client side hence why it is repeating the packet
+                    ServerToClientHandshakePacket BackPacket;
+                    BackPacket.ConnectionID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].ConnectionID;
+                    sendto(UDPServerSocket, (char*)&BackPacket, sizeof(BackPacket), 0, (sockaddr*)&addr, (int)sizeof(addr));
+                }
                 break;
             }
             case PacketType::ClientToServerDisconnection: {
@@ -88,6 +103,7 @@ void NetworkManager::ServerLoop() {
 
                 size_t index = ConnectionIDToIndex[packet->ConnectionID];
                 ConnectionIDToIndex.erase(packet->ConnectionID);
+                PackedAddressToIndex.erase(packedAddr);
 
                 if(m_ConnectedClients.size() - 1 == index) {
                     m_ConnectedClients.pop_back();
