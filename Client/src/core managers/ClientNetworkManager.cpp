@@ -42,6 +42,11 @@ void ClientNetworkManager::RetryConnecting() {
     PacketType packet = PacketType::ClientToServerHandshake;
     sendto(UDPSocket, (char*)&packet, 1, 0, (sockaddr*)&currentAddress, (int)sizeof(currentAddress));
 }
+void ClientNetworkManager::SendHeartbeat() {
+    ClientToServerDiconnectionPacket packet;
+    packet.ConnectionID = ConnectionID;
+    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, PacketType::Heartbeat, packet, currentAddress);
+}
 void ClientNetworkManager::Disconnect() {
     ClientToServerDiconnectionPacket packet;
     packet.ConnectionID = ConnectionID;
@@ -61,10 +66,11 @@ void ClientNetworkManager::NetworkThreadLoop() {
         recvfrom(UDPSocket, clientRecieveBuff, sizeof(clientRecieveBuff), 0, (sockaddr*)&addr, (int*)&len);
 
         PacketType type = (PacketType)clientRecieveBuff[0];
+        char* payload = clientRecieveBuff + 1;
 
         switch(type) {
             case PacketType::ServerToClientHandshake: {
-                ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)clientRecieveBuff;
+                ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)payload;
                 ConnectionID = packet->ConnectionID;
                 PlayerEntityID = packet->PlayerEntityID;
 
@@ -72,10 +78,14 @@ void ClientNetworkManager::NetworkThreadLoop() {
                 std::cout << "I managed to connect to the server with a connection ID of - " << ConnectionID << "\n";
                 break;
             }
+            case PacketType::Heartbeat: {
+                std::cout << "recieved a heartbeat packet from the server\n";
+                break;
+            }
             case PacketType::EntityPacketType: {
                 std::cout << "got a entity packet\n";
 
-                EntityPacket* packet = (EntityPacket*)clientRecieveBuff;
+                EntityPacket* packet = (EntityPacket*)payload;
                 if(packet->EntityID == PlayerEntityID) {
                     GApp->m_MPWorld->m_ClientEntityManager.playerPos = packet->pos;
                     GApp->m_MPWorld->m_ClientEntityManager.playerRot = packet->rot;

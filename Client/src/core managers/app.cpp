@@ -197,8 +197,17 @@ void App::Loop() {
                     }
                     WaitTime += deltaTime;
                 }
-                else if (!m_MPWorld) m_MPWorld = new MPWorld;
+                else if (!m_MPWorld) {
+                    m_MPWorld = new MPWorld;
+                    WaitTime = 1.0f;
+                }
                 else {
+                    if(WaitTime >= 1.0f) {
+                        WaitTime = 0.0f;
+                        GApp->m_ClientNetworkManager.SendHeartbeat();
+                    }
+                    WaitTime += deltaTime;
+
                     Canvas* debugMenuHUD = m_TempMod->GetAllCanvases()["DebugMenuHUD"];
                     debugMenuHUD->Tick();
                     m_MPWorld->m_ClientEntityManager.InterpolateCamera(deltaTime);

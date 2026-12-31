@@ -66,7 +66,7 @@ void NetworkManager::SendEntitiesData() {
     if(m_ConnectedClients.empty()) return;
 
     for(auto& client : m_ConnectedClients) {
-        //if(client.connectionState == ConnectionState::Connected) {
+        if(client.connectionState == ConnectionState::Connected) { //again i know it isn't thread safe, but i mean i do not really care i just want to get it running first, then i will have mutexes or some shit
             for(auto& e : GServer->m_EntityManager.GetAllEntities()) {
                 EntityPacket data;
                 data.EntityID = e.ID;
@@ -75,7 +75,7 @@ void NetworkManager::SendEntitiesData() {
 
                 SendPacket<EntityPacket>(UDPServerSocket, PacketType::EntityPacketType, data, client.udpAddr);
             }
-        //}
+        }
     }
 }
 
@@ -91,6 +91,8 @@ void NetworkManager::ServerLoop() {
 
         uint64_t packedAddr = PackAddress(addr);
         PacketType type = (PacketType)recieveBuff[0];
+        char* payload = recieveBuff + 1;
+
         switch(type) {
             case PacketType::ClientToServerHandshake: {
                 if(PackedAddressToIndex.find(packedAddr) == PackedAddressToIndex.end()) { //this means the connection is a brand new one
@@ -127,7 +129,7 @@ void NetworkManager::ServerLoop() {
                 break;
             }
             case PacketType::ClientToServerDisconnection: {
-                ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)recieveBuff;
+                ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
 
                 {
                     std::lock_guard<std::mutex> lock(ClientsMutex);
@@ -147,6 +149,16 @@ void NetworkManager::ServerLoop() {
                 }
                 
                 std::cout << "A Client Disconnected With Connection ID - " << packet->ConnectionID << "\n";
+                break;
+            }
+            case PacketType::Heartbeat: {
+                ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
+                ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[packet->ConnectionID]];
+                if(connection.connectionState == ConnectionState::Connecting) {
+                    connection.connectionState = ConnectionState::Connected;
+                }
+
+                SendPacket<ClientToServerDiconnectionPacket>(UDPServerSocket, PacketType::Heartbeat, *packet, connection.udpAddr);
                 break;
             }
         }

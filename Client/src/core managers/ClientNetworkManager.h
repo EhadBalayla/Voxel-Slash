@@ -16,6 +16,7 @@ public:
 
     void StartConnecting(const char* IP, uint16_t PORT);
     void RetryConnecting();
+    void SendHeartbeat();
     void Disconnect();
 
     sockaddr_in currentAddress;

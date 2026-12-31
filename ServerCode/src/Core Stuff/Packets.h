@@ -8,6 +8,7 @@ enum class PacketType : uint8_t {
     ClientToServerHandshake,
     ServerToClientHandshake,
     ClientToServerDisconnection,
+    Heartbeat,
 
     EntityPacketType
 };
