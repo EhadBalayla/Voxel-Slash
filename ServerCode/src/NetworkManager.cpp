@@ -96,9 +96,25 @@ void NetworkManager::ServerLoop() {
         PacketHeader* header = (PacketHeader*)recieveBuff;
         char* payload = (char*)((PacketHeader*)recieveBuff + 1);
 
+        if(header->IsReliable) {
+            payload = recieveBuff + sizeof(PacketHeader) + sizeof(ReliablePacketHeader);
+
+            ReliablePacketHeader* reliableHeader = (ReliablePacketHeader*)(recieveBuff + sizeof(PacketHeader));
+
+            PacketHeader ackHeader;
+            ackHeader.type = PacketType::ReliableAck;
+
+            ReliableAckPacket relPacket;
+            relPacket.ReliableID = reliableHeader->ReliableID;
+
+            SendPacket<ReliableAckPacket>(UDPServerSocket, ackHeader, relPacket, addr);
+
+            std::cout << "Server got a reliable packet, sending back an ACK packet\n";
+        }
+
         switch(header->type) {
             case PacketType::ClientToServerHandshake: {
-                HandleClientToServerHandshake(payload, packedAddr);
+                HandleClientToServerHandshake(payload, packedAddr, addr);
                 break;
             }
             case PacketType::ClientToServerDisconnection: {
@@ -109,11 +125,15 @@ void NetworkManager::ServerLoop() {
                 HandleHeartbeat(payload);
                 break;
             }
+            case PacketType::ChatMessage: {
+                std::cout << "this is a chat message\n";
+                break;
+            }
         }
     }
 }
 
-void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packedAddr) {
+void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packedAddr, const sockaddr_in& addr) {
     if(PackedAddressToIndex.find(packedAddr) == PackedAddressToIndex.end()) { //this means the connection is a brand new one
         ClientToServerHandshake* packet = (ClientToServerHandshake*)payload;
         

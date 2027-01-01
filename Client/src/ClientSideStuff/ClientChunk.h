@@ -4,11 +4,6 @@
 
 #include "../core managers/Rendering/ChunkBuffer.h"
 
-inline int IndexAt(int x, int y, int z) {
-	return x + z * 32 + y * 32 * 32;
-}
-inline int GetLODSize(int LOD) { return 1 << LOD; }
-
 struct ChunkMesh {
     ChunkBuffer opaqueMeshBuffer;
     uint32_t opaqueCount;

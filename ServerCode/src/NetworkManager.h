@@ -46,7 +46,7 @@ private:
 
 
     //methods to handle each packet type
-    void HandleClientToServerHandshake(char* payload, uint64_t packedAddr);
+    void HandleClientToServerHandshake(char* payload, uint64_t packedAddr, const sockaddr_in& addr);
     void HandleClientToServerDisconnection(char* payload, uint64_t packedAddr);
     void HandleHeartbeat(char* payload);
 };

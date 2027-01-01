@@ -325,10 +325,14 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     if(GApp->state == GameState::Multiplayer && GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Connected) {
         if(key == GLFW_KEY_SPACE) {
             if(action == GLFW_PRESS) {
-                //GApp->m_ClientNetworkManager.SendInputMode(InputSendPacket::JumpPress);
+                
+                PacketHeader header;
+                header.type = PacketType::ChatMessage;
+                EntityPacket tempPacket;
+                GApp->m_ClientNetworkManager.SendReliablePacket<EntityPacket>(header, tempPacket, GApp->m_ClientNetworkManager.currentAddress);
             }
             else if(action == GLFW_RELEASE) {
-                //GApp->m_ClientNetworkManager.SendInputMode(InputSendPacket::JumpRelease);
+
             }
         }
         if(key == GLFW_KEY_W) {

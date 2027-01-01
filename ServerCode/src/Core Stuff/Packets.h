@@ -10,7 +10,10 @@ enum class PacketType : uint8_t {
     ClientToServerDisconnection,
     Heartbeat,
 
-    EntityPacketType
+    ReliableAck,
+
+    EntityPacketType,
+    ChatMessage
 };
 
 #pragma pack(push, 1)
@@ -18,6 +21,10 @@ enum class PacketType : uint8_t {
 struct PacketHeader {
     PacketType type;
     bool IsReliable = false;
+};
+struct ReliablePacketHeader {
+    uint64_t ReliableID = 0; //the ID from the perspective of the sender of course
+    size_t payloadSize;
 };
 
 //the actual different payloads
@@ -30,6 +37,9 @@ struct ServerToClientHandshakePacket {
 };
 struct ClientToServerDiconnectionPacket {
     uint64_t ConnectionID = 0;
+};
+struct ReliableAckPacket {
+    uint64_t ReliableID = 0;
 };
 struct EntityPacket {
     uint64_t EntityID;

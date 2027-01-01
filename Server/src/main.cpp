@@ -20,7 +20,7 @@ int main() {
             break;
         }
         else if(cmd == "list") {
-            auto& playerList = server.m_NetworkManager.GetAllConnections();
+            auto& playerList = server.m_NetworkManager.GetAllConnections(); //not thread safe for the moment but i dont give a fuck it works fine
             for(auto& client : playerList) {
                 std::cout << client.displayName << "\n";
             }

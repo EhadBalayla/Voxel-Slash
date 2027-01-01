@@ -103,6 +103,15 @@ void ClientNetworkManager::NetworkThreadLoop() {
                 std::cout << "recieved a heartbeat packet from the server\n";
                 break;
             }
+            case PacketType::ReliableAck: {
+                ReliableAckPacket* packet = (ReliableAckPacket*)payload;
+                if(pendingReliablePackets.find(packet->ReliableID) != pendingReliablePackets.end()) {
+                    free(pendingReliablePackets[packet->ReliableID]);
+                    pendingReliablePackets.erase(packet->ReliableID);
+                }
+                std::cout << "client recieved an ACK packet for a reliable packet they previously sent\n";
+                break;
+            }
             case PacketType::EntityPacketType: {
                 std::cout << "got a entity packet\n";
 
@@ -115,4 +124,13 @@ void ClientNetworkManager::NetworkThreadLoop() {
             }
         }
     }
+}
+
+
+
+void ClientNetworkManager::ResendReliablePackets(char* PacketBuffer) {
+
+}
+void ClientNetworkManager::HandleAckPacket() {
+    
 }
