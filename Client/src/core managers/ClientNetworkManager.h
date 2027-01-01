@@ -28,4 +28,7 @@ public:
     std::thread NetworkThread;
     bool ThreadRunning = true;
     void NetworkThreadLoop();
+
+    //placeholders
+    char playerName[32]; //the player display name for now
 };

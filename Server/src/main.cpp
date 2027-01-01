@@ -19,7 +19,14 @@ int main() {
         if(cmd == "stop") {
             break;
         }
+        else if(cmd == "list") {
+            auto& playerList = server.m_NetworkManager.GetAllConnections();
+            for(auto& client : playerList) {
+                std::cout << client.displayName << "\n";
+            }
+        }
     }
     std::cout << "Shutting down server" << std::endl;
+    server.Terminate();
     return 0;
 }

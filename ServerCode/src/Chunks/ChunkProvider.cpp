@@ -34,7 +34,7 @@ void ChunkProvider::UnprovideChunk(int64_t ChunkX, int64_t ChunkY, int64_t Chunk
         map.erase(glm::i64vec3(ChunkX, ChunkY, ChunkZ));
     }
     delete c;
-    std::cout << "[SERVER]: Deleted chunk at: " << ChunkX << ", " << ChunkY << ", " << ChunkZ << "... at LOD level: " << LOD <<"\n";
+    //std::cout << "[SERVER]: Deleted chunk at: " << ChunkX << ", " << ChunkY << ", " << ChunkZ << "... at LOD level: " << LOD <<"\n";
 }
 std::unordered_map<glm::i64vec3, Chunk*>& ChunkProvider::GetAllChunks(int LOD) {
     return chunks[LOD];

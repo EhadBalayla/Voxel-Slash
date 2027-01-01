@@ -14,6 +14,16 @@ enum class PacketType : uint8_t {
 };
 
 #pragma pack(push, 1)
+//the header of the packet which includes the packet type and some more info
+struct PacketHeader {
+    PacketType type;
+    bool IsReliable = false;
+};
+
+//the actual different payloads
+struct ClientToServerHandshake {
+    char displayName[32]; //the name of the player
+};
 struct ServerToClientHandshakePacket {
     uint64_t ConnectionID = 0;
     uint64_t PlayerEntityID = 0;
@@ -37,11 +47,11 @@ struct InputStatePacket {
 
 #include <WinSock2.h>
 template<typename T>
-void SendPacket(SOCKET socket, PacketType type, const T& packet, const sockaddr_in& addr) {
-    char buffer[sizeof(PacketType) + sizeof(T)];
+void SendPacket(SOCKET socket, PacketHeader header, const T& packet, const sockaddr_in& addr) {
+    char buffer[sizeof(PacketHeader) + sizeof(T)];
 
-    *(PacketType*)buffer = type;
-    memcpy(buffer + sizeof(PacketType), &packet, sizeof(T));
+    *(PacketHeader*)buffer = header;
+    memcpy(buffer + sizeof(PacketHeader), &packet, sizeof(T));
     
-    sendto(socket, buffer, sizeof(PacketType) + sizeof(T), 0, (sockaddr*)&addr, sizeof(addr));
+    sendto(socket, buffer, sizeof(PacketHeader) + sizeof(T), 0, (sockaddr*)&addr, sizeof(addr));
 }

@@ -73,7 +73,10 @@ void NetworkManager::SendEntitiesData() {
                 data.pos = e.Position;
                 data.rot = e.Rotation;
 
-                SendPacket<EntityPacket>(UDPServerSocket, PacketType::EntityPacketType, data, client.udpAddr);
+                PacketHeader header;
+                header.type = PacketType::EntityPacketType;
+
+                SendPacket<EntityPacket>(UDPServerSocket, header, data, client.udpAddr);
             }
         }
     }
@@ -90,77 +93,99 @@ void NetworkManager::ServerLoop() {
 
 
         uint64_t packedAddr = PackAddress(addr);
-        PacketType type = (PacketType)recieveBuff[0];
-        char* payload = recieveBuff + 1;
+        PacketHeader* header = (PacketHeader*)recieveBuff;
+        char* payload = (char*)((PacketHeader*)recieveBuff + 1);
 
-        switch(type) {
+        switch(header->type) {
             case PacketType::ClientToServerHandshake: {
-                if(PackedAddressToIndex.find(packedAddr) == PackedAddressToIndex.end()) { //this means the connection is a brand new one
-                    ConnectionData newConnection;
-                    newConnection.udpAddr = addr;
-                    newConnection.ConnectionID = connectionToken;
-                    newConnection.PlayerEntityID = GServer->m_EntityManager.SpawnEntity("Player");
-
-                    {
-                        std::lock_guard<std::mutex> lock(ClientsMutex);
-                        m_ConnectedClients.push_back(newConnection);
-                        ConnectionIDToIndex[newConnection.ConnectionID] = m_ConnectedClients.size() - 1;
-                        PackedAddressToIndex[packedAddr] = m_ConnectedClients.size() - 1;
-                    }
-
-                    std::cout << "A Client Connected With Connection ID - " << newConnection.ConnectionID << "\n";
-
-                    ++connectionToken;
-
-
-
-                    //sends back to the client a packet for a handshake back
-                    ServerToClientHandshakePacket BackPacket;
-                    BackPacket.ConnectionID = newConnection.ConnectionID;
-                    BackPacket.PlayerEntityID = newConnection.PlayerEntityID;
-                    SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, PacketType::ServerToClientHandshake, BackPacket, addr);
-                }
-                else { //this means the connection already exists but is still in a "Connecting" state on the client side hence why it is repeating the packet
-                    ServerToClientHandshakePacket BackPacket;
-                    BackPacket.ConnectionID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].ConnectionID;
-                    BackPacket.PlayerEntityID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].PlayerEntityID;
-                    SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, PacketType::ServerToClientHandshake, BackPacket, addr);
-                }
+                HandleClientToServerHandshake(payload, packedAddr);
                 break;
             }
             case PacketType::ClientToServerDisconnection: {
-                ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
-
-                {
-                    std::lock_guard<std::mutex> lock(ClientsMutex);
-                    size_t index = ConnectionIDToIndex[packet->ConnectionID];
-                    ConnectionIDToIndex.erase(packet->ConnectionID);
-                    PackedAddressToIndex.erase(packedAddr);
-
-                    if(m_ConnectedClients.size() - 1 == index) {
-                        m_ConnectedClients.pop_back();
-                    }
-                    else {
-                        ConnectionData& LastClient = m_ConnectedClients.back();
-                        m_ConnectedClients[index] = LastClient;
-                        ConnectionIDToIndex[LastClient.ConnectionID] = index;
-                        m_ConnectedClients.pop_back();
-                    }
-                }
-                
-                std::cout << "A Client Disconnected With Connection ID - " << packet->ConnectionID << "\n";
+                HandleClientToServerDisconnection(payload, packedAddr);
                 break;
             }
             case PacketType::Heartbeat: {
-                ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
-                ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[packet->ConnectionID]];
-                if(connection.connectionState == ConnectionState::Connecting) {
-                    connection.connectionState = ConnectionState::Connected;
-                }
-
-                SendPacket<ClientToServerDiconnectionPacket>(UDPServerSocket, PacketType::Heartbeat, *packet, connection.udpAddr);
+                HandleHeartbeat(payload);
                 break;
             }
         }
     }
+}
+
+void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packedAddr) {
+    if(PackedAddressToIndex.find(packedAddr) == PackedAddressToIndex.end()) { //this means the connection is a brand new one
+        ClientToServerHandshake* packet = (ClientToServerHandshake*)payload;
+        
+        ConnectionData newConnection;
+        newConnection.udpAddr = addr;
+        memcpy(newConnection.displayName, packet->displayName, sizeof(ClientToServerHandshake));
+        newConnection.ConnectionID = connectionToken;
+        newConnection.PlayerEntityID = GServer->m_EntityManager.SpawnEntity("Player");
+
+        {
+            std::lock_guard<std::mutex> lock(ClientsMutex);
+            m_ConnectedClients.push_back(newConnection);
+            ConnectionIDToIndex[newConnection.ConnectionID] = m_ConnectedClients.size() - 1;
+            PackedAddressToIndex[packedAddr] = m_ConnectedClients.size() - 1;
+        }
+
+        std::cout << "A Client Connected With Connection ID - " << newConnection.ConnectionID << "\n";
+
+        ++connectionToken;
+
+
+
+        //sends back to the client a packet for a handshake back
+        PacketHeader packetHeader;
+        packetHeader.type = PacketType::ServerToClientHandshake;
+
+        ServerToClientHandshakePacket BackPacket;
+        BackPacket.ConnectionID = newConnection.ConnectionID;
+        BackPacket.PlayerEntityID = newConnection.PlayerEntityID;
+        SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, packetHeader, BackPacket, addr);
+    }
+    else { //this means the connection already exists but is still in a "Connecting" state on the client side hence why it is repeating the packet
+        PacketHeader packetHeader;
+        packetHeader.type = PacketType::ServerToClientHandshake;
+
+        ServerToClientHandshakePacket BackPacket;
+        BackPacket.ConnectionID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].ConnectionID;
+        BackPacket.PlayerEntityID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].PlayerEntityID;
+        SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, packetHeader, BackPacket, addr);
+    }
+}
+void NetworkManager::HandleClientToServerDisconnection(char* payload, uint64_t packedAddr) {
+    ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
+
+    {
+        std::lock_guard<std::mutex> lock(ClientsMutex);
+        size_t index = ConnectionIDToIndex[packet->ConnectionID];
+        ConnectionIDToIndex.erase(packet->ConnectionID);
+        PackedAddressToIndex.erase(packedAddr);
+
+        if(m_ConnectedClients.size() - 1 == index) {
+            m_ConnectedClients.pop_back();
+        }
+        else {
+            ConnectionData& LastClient = m_ConnectedClients.back();
+            m_ConnectedClients[index] = LastClient;
+            ConnectionIDToIndex[LastClient.ConnectionID] = index;
+            m_ConnectedClients.pop_back();
+        }
+    }
+                
+    std::cout << "A Client Disconnected With Connection ID - " << packet->ConnectionID << "\n";
+}
+void NetworkManager::HandleHeartbeat(char* payload) {
+    ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
+    ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[packet->ConnectionID]];
+    if(connection.connectionState == ConnectionState::Connecting) {
+        connection.connectionState = ConnectionState::Connected;
+    }
+
+    PacketHeader packetHeader;
+    packetHeader.type = PacketType::Heartbeat;
+    
+    SendPacket<ClientToServerDiconnectionPacket>(UDPServerSocket, packetHeader, *packet, connection.udpAddr);
 }

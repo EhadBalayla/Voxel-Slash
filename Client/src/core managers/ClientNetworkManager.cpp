@@ -36,21 +36,42 @@ void ClientNetworkManager::StartConnecting(const char* IP, uint16_t PORT) {
     currentAddress.sin_port = htons(PORT);
     inet_pton(AF_INET, "127.0.0.1", &currentAddress.sin_addr);
 
+    memset(playerName, 0, sizeof(playerName));
+    playerName[0] = 'D';
+    playerName[1] = 'a';
+    playerName[2] = 'n';
+    playerName[3] = 'i';
+    playerName[4] = 'e';
+    playerName[5] = 'l';
+
     connectState = ClientConnectionState::Connecting;
 }
 void ClientNetworkManager::RetryConnecting() {
-    PacketType packet = PacketType::ClientToServerHandshake;
-    sendto(UDPSocket, (char*)&packet, 1, 0, (sockaddr*)&currentAddress, (int)sizeof(currentAddress));
+    PacketHeader header;
+    header.type = PacketType::ClientToServerHandshake;
+
+    ClientToServerHandshake packet;
+    memcpy(packet.displayName, playerName, sizeof(playerName));
+
+    SendPacket<ClientToServerHandshake>(UDPSocket, header, packet, currentAddress);
 }
 void ClientNetworkManager::SendHeartbeat() {
     ClientToServerDiconnectionPacket packet;
     packet.ConnectionID = ConnectionID;
-    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, PacketType::Heartbeat, packet, currentAddress);
+
+    PacketHeader header;
+    header.type = PacketType::Heartbeat;
+
+    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, header, packet, currentAddress);
 }
 void ClientNetworkManager::Disconnect() {
     ClientToServerDiconnectionPacket packet;
     packet.ConnectionID = ConnectionID;
-    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, PacketType::ClientToServerDisconnection, packet, currentAddress);
+
+    PacketHeader header;
+    header.type = PacketType::ClientToServerDisconnection;
+
+    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, header, packet, currentAddress);
 
     connectState = ClientConnectionState::Disconnected;
 
@@ -65,10 +86,10 @@ void ClientNetworkManager::NetworkThreadLoop() {
         size_t len = sizeof(addr);
         recvfrom(UDPSocket, clientRecieveBuff, sizeof(clientRecieveBuff), 0, (sockaddr*)&addr, (int*)&len);
 
-        PacketType type = (PacketType)clientRecieveBuff[0];
-        char* payload = clientRecieveBuff + 1;
+        PacketHeader* header = (PacketHeader*)clientRecieveBuff;
+        char* payload = (char*)((PacketHeader*)clientRecieveBuff + 1);
 
-        switch(type) {
+        switch(header->type) {
             case PacketType::ServerToClientHandshake: {
                 ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)payload;
                 ConnectionID = packet->ConnectionID;
