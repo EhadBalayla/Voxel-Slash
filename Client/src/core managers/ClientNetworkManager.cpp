@@ -36,14 +36,6 @@ void ClientNetworkManager::StartConnecting(const char* IP, uint16_t PORT) {
     currentAddress.sin_port = htons(PORT);
     inet_pton(AF_INET, "127.0.0.1", &currentAddress.sin_addr);
 
-    memset(playerName, 0, sizeof(playerName));
-    playerName[0] = 'D';
-    playerName[1] = 'a';
-    playerName[2] = 'n';
-    playerName[3] = 'i';
-    playerName[4] = 'e';
-    playerName[5] = 'l';
-
     connectState = ClientConnectionState::Connecting;
 }
 void ClientNetworkManager::RetryConnecting() {
@@ -104,12 +96,7 @@ void ClientNetworkManager::NetworkThreadLoop() {
                 break;
             }
             case PacketType::ReliableAck: {
-                ReliableAckPacket* packet = (ReliableAckPacket*)payload;
-                if(pendingReliablePackets.find(packet->ReliableID) != pendingReliablePackets.end()) {
-                    free(pendingReliablePackets[packet->ReliableID]);
-                    pendingReliablePackets.erase(packet->ReliableID);
-                }
-                std::cout << "client recieved an ACK packet for a reliable packet they previously sent\n";
+                reliablePacketsHandler.HandleAckPacket(payload);
                 break;
             }
             case PacketType::EntityPacketType: {
@@ -124,13 +111,4 @@ void ClientNetworkManager::NetworkThreadLoop() {
             }
         }
     }
-}
-
-
-
-void ClientNetworkManager::ResendReliablePackets(char* PacketBuffer) {
-
-}
-void ClientNetworkManager::HandleAckPacket() {
-    
 }

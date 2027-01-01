@@ -1,9 +1,13 @@
 #include <iostream>
 #include "Server.h"
+#include <string>
 
 int main() {
-
-    ServerProperties props = {"127.0.0.1", 27015 };
+    std::string chosenIP;
+    uint16_t chosenPort;
+    std::cout << "Enter IP to open the server on: "; std::cin >> chosenIP;
+    std::cout << "Enter a port to open the server on (usually 27015): "; std::cin >> chosenPort;
+    ServerProperties props = {chosenIP.data(), chosenPort };
 
     Server server; //literally starts the entire actual server LMAOOOO
     if(server.Create(props)) {
@@ -12,6 +16,7 @@ int main() {
         std::cout << "Server creation unsuccessful\n";
         return 1;
     }
+    server.m_ChunkManager.UpdateChunks(0, 0, 0, 0, 0, 0);
     while(true) {
         std::string cmd;
         std::cin >> cmd;

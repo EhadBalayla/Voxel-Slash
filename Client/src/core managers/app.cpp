@@ -42,6 +42,10 @@ App::App() {
 }
 
 void App::Init() {
+    std::cout << "Enter IP To Connect To: "; std::cin >> m_ClientNetworkManager.IPToConnectTo;
+    std::cout << "Enter Port To Connect To (usually 27015): "; std::cin >> m_ClientNetworkManager.PortToConnectTO; 
+    std::cout << "Enter Display Name (must be maximum 32 characters long)"; std::cin >> m_ClientNetworkManager.playerName;
+
     m_ClientNetworkManager.InitializeNetwork();
 
     Window::InitGLFW();
@@ -187,7 +191,7 @@ void App::Loop() {
             }
             case GameState::Multiplayer: {
                 if(GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Disconnected) {
-                    GApp->m_ClientNetworkManager.StartConnecting("127.0.0.1", 27015);
+                    m_ClientNetworkManager.StartConnecting(m_ClientNetworkManager.IPToConnectTo.c_str(), m_ClientNetworkManager.PortToConnectTO);
                     WaitTime = 0.2f;
                 }
                 else if (GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Connecting) {
@@ -329,7 +333,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
                 PacketHeader header;
                 header.type = PacketType::ChatMessage;
                 EntityPacket tempPacket;
-                GApp->m_ClientNetworkManager.SendReliablePacket<EntityPacket>(header, tempPacket, GApp->m_ClientNetworkManager.currentAddress);
+                GApp->m_ClientNetworkManager.reliablePacketsHandler.SendReliablePacket<EntityPacket>(GApp->m_ClientNetworkManager.UDPSocket, header, tempPacket, GApp->m_ClientNetworkManager.currentAddress);
             }
             else if(action == GLFW_RELEASE) {
 

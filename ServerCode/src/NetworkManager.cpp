@@ -97,6 +97,8 @@ void NetworkManager::ServerLoop() {
         char* payload = (char*)((PacketHeader*)recieveBuff + 1);
 
         if(header->IsReliable) {
+            std::cout << "Server got a reliable packet, sending back an ACK packet\n";
+            
             payload = recieveBuff + sizeof(PacketHeader) + sizeof(ReliablePacketHeader);
 
             ReliablePacketHeader* reliableHeader = (ReliablePacketHeader*)(recieveBuff + sizeof(PacketHeader));
@@ -108,8 +110,6 @@ void NetworkManager::ServerLoop() {
             relPacket.ReliableID = reliableHeader->ReliableID;
 
             SendPacket<ReliableAckPacket>(UDPServerSocket, ackHeader, relPacket, addr);
-
-            std::cout << "Server got a reliable packet, sending back an ACK packet\n";
         }
 
         switch(header->type) {
@@ -123,6 +123,10 @@ void NetworkManager::ServerLoop() {
             }
             case PacketType::Heartbeat: {
                 HandleHeartbeat(payload);
+                break;
+            }
+            case PacketType::ReliableAck: {
+                reliablePacketsHandler.HandleAckPacket(payload);
                 break;
             }
             case PacketType::ChatMessage: {

@@ -3,7 +3,8 @@
 #include <thread>
 #include <mutex>
 #include <vector>
-#include <unordered_map>
+
+#include "Core Stuff/ReliablePacketsHandler.h"
 
 enum class ConnectionState : uint8_t {
     Connecting, 
@@ -30,10 +31,10 @@ public:
 private:
     //the networking shenanigans
     SOCKET UDPServerSocket;
-    std::mutex ClientsMutex;
     std::thread ServerThread;
     bool ThreadRunning = true;
     void ServerLoop();
+    ReliablePacketsHandler reliablePacketsHandler;
 
 
 
@@ -42,6 +43,7 @@ private:
     std::vector<ConnectionData> m_ConnectedClients;
     std::unordered_map<uint64_t, size_t> ConnectionIDToIndex;
     std::unordered_map<uint64_t, size_t> PackedAddressToIndex;
+    std::mutex ClientsMutex;
 
 
 
