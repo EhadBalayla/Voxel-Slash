@@ -16,7 +16,7 @@ Editor::Editor() {
 
 void Editor::Init() {
     Window::InitGLFW();
-    m_Window.CreateWindow("Voxel Slash Editor", Width, Height, false);
+    m_Window.MakeWindow("Voxel Slash Editor", Width, Height, false);
     m_Window.MakeContext();
 
     m_Renderer.Init();

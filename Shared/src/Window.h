@@ -10,7 +10,7 @@ public:
     static void TerminateGLFW();
 
     //creation functions
-    void CreateWindow(const char* name, int Width, int Height, bool Resizing);
+    void MakeWindow(const char* name, int Width, int Height, bool Resizing);
     void MakeContext();
 
     //destruction functions

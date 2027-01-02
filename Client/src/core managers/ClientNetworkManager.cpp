@@ -1,13 +1,13 @@
 #include "ClientNetworkManager.h"
 #include "Core Stuff/Packets.h"
-
-#include <ws2tcpip.h>
-#pragma comment(lib, "Ws2_32.lib")
-
-#undef CreateWindow
+#include <zlib.h>
+#include "app.h"
+#include "../ClientSideStuff/ClientChunk.h"
+#include "Core Stuff/Chunk.h"
 
 #include <iostream>
 
+#undef CreateWindow
 
 void ClientNetworkManager::InitializeNetwork() {
     WSADATA wsaData;
@@ -25,11 +25,12 @@ void ClientNetworkManager::InitializeNetwork() {
         return;
     }
 
-    NetworkThread = std::thread(&ClientNetworkManager::NetworkThreadLoop, this);
+    StartNetworkThread();
 }
 void ClientNetworkManager::ShutdownNetwork() {
 
 }
+#include <ws2tcpip.h>
 void ClientNetworkManager::StartConnecting(const char* IP, uint16_t PORT) {
     currentAddress = {};
     currentAddress.sin_family = AF_INET;
@@ -45,7 +46,7 @@ void ClientNetworkManager::RetryConnecting() {
     ClientToServerHandshake packet;
     memcpy(packet.displayName, playerName, sizeof(playerName));
 
-    SendPacket<ClientToServerHandshake>(UDPSocket, header, packet, currentAddress);
+    SendPacket<ClientToServerHandshake>(header, packet, currentAddress);
 }
 void ClientNetworkManager::SendHeartbeat() {
     ClientToServerDiconnectionPacket packet;
@@ -54,7 +55,7 @@ void ClientNetworkManager::SendHeartbeat() {
     PacketHeader header;
     header.type = PacketType::Heartbeat;
 
-    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, header, packet, currentAddress);
+    SendPacket<ClientToServerDiconnectionPacket>(header, packet, currentAddress);
 }
 void ClientNetworkManager::Disconnect() {
     ClientToServerDiconnectionPacket packet;
@@ -63,92 +64,63 @@ void ClientNetworkManager::Disconnect() {
     PacketHeader header;
     header.type = PacketType::ClientToServerDisconnection;
 
-    SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, header, packet, currentAddress);
+    SendPacket<ClientToServerDiconnectionPacket>(header, packet, currentAddress);
 
     connectState = ClientConnectionState::Disconnected;
 }
-#include <zlib.h>
-#include "app.h"
-#include "../ClientSideStuff/ClientChunk.h"
-char clientRecieveBuff[1400];
-void ClientNetworkManager::NetworkThreadLoop() {
-    while(ThreadRunning) {
-        sockaddr_in addr;
-        size_t len = sizeof(addr);
-        recvfrom(UDPSocket, clientRecieveBuff, sizeof(clientRecieveBuff), 0, (sockaddr*)&addr, (int*)&len);
 
-        PacketHeader* header = (PacketHeader*)clientRecieveBuff;
-        char* payload = (char*)((PacketHeader*)clientRecieveBuff + 1);
 
-        if(header->IsReliable) {
-            std::cout << "Client got a reliable packet, sending back an ACK packet\n";
-            
-            payload = clientRecieveBuff + sizeof(PacketHeader) + sizeof(ReliablePacketHeader);
 
-            ReliablePacketHeader* reliableHeader = (ReliablePacketHeader*)(clientRecieveBuff + sizeof(PacketHeader));
-
-            PacketHeader ackHeader;
-            ackHeader.type = PacketType::ReliableAck;
-
-            ReliableAckPacket relPacket;
-            relPacket.ReliableID = reliableHeader->ReliableID;
-
-            SendPacket<ReliableAckPacket>(UDPSocket, ackHeader, relPacket, addr);
+void ClientNetworkManager::OnPacket(PacketType type, char* payload, uint64_t packedAddr, sockaddr_in addr) {
+    switch(type) {
+        case PacketType::ServerToClientHandshake: {
+            ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)payload;
+            ConnectionID = packet->ConnectionID;
+            PlayerEntityID = packet->PlayerEntityID;
+            connectState = ClientConnectionState::Connected;
+            break;
         }
-
-        switch(header->type) {
-            case PacketType::ServerToClientHandshake: {
-                ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)payload;
-                ConnectionID = packet->ConnectionID;
-                PlayerEntityID = packet->PlayerEntityID;
-
-                connectState = ClientConnectionState::Connected;
-                break;
+        case PacketType::Heartbeat: {
+            break;
+        }
+        case PacketType::EntityPacketType: {
+            EntityPacket* packet = (EntityPacket*)payload;
+            if(packet->EntityID == PlayerEntityID) {
+                GApp->m_MPWorld->m_ClientEntityManager.playerPos = packet->pos;
+                GApp->m_MPWorld->m_ClientEntityManager.playerRot = packet->rot;
             }
-            case PacketType::Heartbeat: {
-                break;
+            break;
+        }
+        case PacketType::ChunkPacketType: {
+
+            ChunkPacket* packet = (ChunkPacket*)payload;
+            ClientChunk* chunk = GApp->m_MPWorld->m_ClientChunkManager.CreateChunk(glm::i64vec3(packet->ChunkX, packet->ChunkY, packet->ChunkZ), packet->LOD);
+            if(chunk->CompletedReconstruction) break;
+
+            if(chunk->SplicesAdded == 0) {
+                chunk->compressedBuffer = (char*)malloc(packet->total_compressed_size);
             }
-            case PacketType::ReliableAck: {
-                reliablePacketsHandler.HandleAckPacket(payload);
-                break;
+
+            size_t sizeToCopy = ChunkSpliceSize;
+            if(packet->SpliceIndex == packet->totalSplitCount - 1) {
+                sizeToCopy = packet->total_compressed_size - packet->SpliceIndex * ChunkSpliceSize;
             }
-            case PacketType::EntityPacketType: {
-                EntityPacket* packet = (EntityPacket*)payload;
-                if(packet->EntityID == PlayerEntityID) {
-                    GApp->m_MPWorld->m_ClientEntityManager.playerPos = packet->pos;
-                    GApp->m_MPWorld->m_ClientEntityManager.playerRot = packet->rot;
-                }
-                break;
+
+            memcpy(chunk->compressedBuffer + packet->SpliceIndex * ChunkSpliceSize, packet->SplitBuffer, sizeToCopy);
+            ++chunk->SplicesAdded;
+
+            if(chunk->SplicesAdded == packet->totalSplitCount) {
+                
+                uLongf sze = VOXEL_ARRAY_SIZE;
+                uncompress((Bytef*)chunk->m_Blocks, &sze, (Bytef*)chunk->compressedBuffer, (uLong)packet->total_compressed_size);
+                free(chunk->compressedBuffer);
+                chunk->compressedBuffer = nullptr;
+                chunk->CompletedReconstruction = true;
+
+                //and from here on the chunk can finally be added to meshing
+                GApp->m_MPWorld->m_ClientChunkManager.PushMesh(chunk);
             }
-            case PacketType::ChunkPacketType: {
-                ChunkPacket* packet = (ChunkPacket*)payload;
-
-                ClientChunk* chunk = GApp->m_MPWorld->m_ClientChunkManager.CreateChunk(glm::i64vec3(packet->ChunkX, packet->ChunkY, packet->ChunkZ), packet->LOD);
-
-                if(chunk->SplicesAdded == 0) {
-                    chunk->compressedBuffer = (char*)malloc(packet->total_compressed_size);
-                }
-
-                size_t sizeToCopy = 1100;
-                if(packet->SpliceIndex == packet->totalSplitCount - 1) {
-                    sizeToCopy = packet->total_compressed_size - packet->SpliceIndex * 1100;
-                }
-                memcpy(chunk->compressedBuffer + packet->SpliceIndex * 1100, packet->SplitBuffer, sizeToCopy);
-
-                ++chunk->SplicesAdded;
-
-                if(chunk->SplicesAdded == packet->totalSplitCount) {
-                    uLongf sze = VOXEL_ARRAY_SIZE;
-                    uncompress((Bytef*)chunk->m_Blocks, &sze, (Bytef*)chunk->compressedBuffer, (uLong)packet->total_compressed_size);
-                    free(chunk->compressedBuffer);
-                    chunk->compressedBuffer = nullptr;
-
-                    //and from here on the chunk can finally be added to meshing
-                    GApp->m_MPWorld->m_ClientChunkManager.PushMesh(chunk);
-                }
-
-                break;
-            }
+            break;
         }
     }
 }

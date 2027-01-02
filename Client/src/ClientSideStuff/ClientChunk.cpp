@@ -3,6 +3,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include "Core Stuff/Chunk.h"
+
 enum class Face {
     Top,
 	Bottom,
@@ -24,7 +26,7 @@ uint32_t GetFaceM(glm::ivec3 pos, uint8_t texIndex, uint8_t faceDir) {
     return ret;
 }
 void AddFaceM(glm::ivec3 pos, Face face, uint8_t texOffset, std::vector<uint32_t>& faces) {
-    faces.push_back(GetFaceM(pos, texOffset, static_cast<uint8_t>(face)));
+    faces.push_back(GetFaceM(pos, texOffset, (uint8_t)face));
     return;
 }
 

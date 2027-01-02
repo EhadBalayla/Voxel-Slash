@@ -1,7 +1,6 @@
 #include "NetworkManager.h"
 #include "Core Stuff/Packets.h"
-
-#pragma comment(lib, "Ws2_32.lib")
+#include "Core Stuff/Chunk.h"
 
 
 #include <iostream>
@@ -27,8 +26,8 @@ bool NetworkManager::Create(char* IP, uint16_t Port) {
 
 
     //actually starting up the server socket
-    UDPServerSocket = socket(AF_INET, SOCK_DGRAM, 0);
-    if(UDPServerSocket == INVALID_SOCKET) {
+    UDPSocket = socket(AF_INET, SOCK_DGRAM, 0);
+    if(UDPSocket == INVALID_SOCKET) {
         std::cout << "Couldn't create the server socket because: " << WSAGetLastError() << std::endl;
         WSACleanup();
         return false;
@@ -38,23 +37,22 @@ bool NetworkManager::Create(char* IP, uint16_t Port) {
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
     addr.sin_port = htons(Port);
 
-    iResult = bind(UDPServerSocket, (sockaddr*)&addr, sizeof(addr));
+    iResult = bind(UDPSocket, (sockaddr*)&addr, sizeof(addr));
     if(iResult != 0) {
         std::cout << "Couldn't bind the server socket because: " << WSAGetLastError() << std::endl;
-        closesocket(UDPServerSocket);
+        closesocket(UDPSocket);
         WSACleanup();
         return false;
     }
 
-    ServerThread = std::thread(&NetworkManager::ServerLoop, this);
+    StartNetworkThread();
 
     std::cout << "Networking part of the server created successfully\n";
     return true;
 }
 void NetworkManager::Terminate() {
-    ThreadRunning = false;
-    closesocket(UDPServerSocket);
-    ServerThread.join();
+    closesocket(UDPSocket);
+    CloseNetworkThread();
 
     WSACleanup();
 }
@@ -76,7 +74,7 @@ void NetworkManager::SendEntitiesData() {
                 PacketHeader header;
                 header.type = PacketType::EntityPacketType;
 
-                SendPacket<EntityPacket>(UDPServerSocket, header, data, client.udpAddr);
+                SendPacket<EntityPacket>(header, data, client.udpAddr);
             }
         }
     }
@@ -93,9 +91,9 @@ void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connec
     compress2((Bytef*)buffer, &comp_size, (const Bytef*)chunk->m_Blocks, VOXEL_ARRAY_SIZE, Z_BEST_SPEED);
 
     int splitCount = 1;
-    if(comp_size > 1100) {
-        splitCount = comp_size / 1100;
-        if(comp_size % 1100 == 0) ++splitCount;
+    if(comp_size > ChunkSpliceSize) {
+        splitCount = comp_size / ChunkSpliceSize;
+        if(comp_size % ChunkSpliceSize == 0) ++splitCount;
     }
 
     ChunkPacket packet;
@@ -109,13 +107,13 @@ void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connec
     for(int i = 0; i < splitCount; ++i) {
         packet.SpliceIndex = i;
 
-        size_t sizeToCopy = 1100;
+        size_t sizeToCopy = ChunkSpliceSize;
         if(i == splitCount - 1) {
-            sizeToCopy = comp_size - i * 1100;
+            sizeToCopy = comp_size - i * ChunkSpliceSize;
         }
-        memcpy(packet.SplitBuffer, buffer + i * 1100, sizeToCopy); 
+        memcpy(packet.SplitBuffer, buffer + i * ChunkSpliceSize, sizeToCopy); 
 
-        reliablePacketsHandler.SendReliablePacket<ChunkPacket>(UDPServerSocket, header, packet, connection.udpAddr);
+        SendReliablePacket<ChunkPacket>(header, packet, connection.udpAddr);
     }
 
     free(buffer);
@@ -129,59 +127,28 @@ void NetworkManager::SendAClientAllChunks(uint64_t ConnectionID) {
 }
 
 
-
-char recieveBuff[1400];
-void NetworkManager::ServerLoop() {
-    while(ThreadRunning) {
-        sockaddr_in addr;
-        size_t len = sizeof(addr);
-        recvfrom(UDPServerSocket, recieveBuff, sizeof(recieveBuff), 0, (sockaddr*)&addr, (int*)&len);
-
-
-        uint64_t packedAddr = PackAddress(addr);
-        PacketHeader* header = (PacketHeader*)recieveBuff;
-        char* payload = (char*)((PacketHeader*)recieveBuff + 1);
-
-        if(header->IsReliable) {
-            std::cout << "Server got a reliable packet, sending back an ACK packet\n";
-            
-            payload = recieveBuff + sizeof(PacketHeader) + sizeof(ReliablePacketHeader);
-
-            ReliablePacketHeader* reliableHeader = (ReliablePacketHeader*)(recieveBuff + sizeof(PacketHeader));
-
-            PacketHeader ackHeader;
-            ackHeader.type = PacketType::ReliableAck;
-
-            ReliableAckPacket relPacket;
-            relPacket.ReliableID = reliableHeader->ReliableID;
-
-            SendPacket<ReliableAckPacket>(UDPServerSocket, ackHeader, relPacket, addr);
+void NetworkManager::OnPacket(PacketType type, char* payload, uint64_t packedAddr, sockaddr_in addr) {
+    switch(type) {
+        case PacketType::ClientToServerHandshake: {
+            HandleClientToServerHandshake(payload, packedAddr, addr);
+            break;
         }
-
-        switch(header->type) {
-            case PacketType::ClientToServerHandshake: {
-                HandleClientToServerHandshake(payload, packedAddr, addr);
-                break;
-            }
-            case PacketType::ClientToServerDisconnection: {
-                HandleClientToServerDisconnection(payload, packedAddr);
-                break;
-            }
-            case PacketType::Heartbeat: {
-                HandleHeartbeat(payload);
-                break;
-            }
-            case PacketType::ReliableAck: {
-                reliablePacketsHandler.HandleAckPacket(payload);
-                break;
-            }
-            case PacketType::ChatMessage: {
-                std::cout << "this is a chat message\n";
-                break;
-            }
+        case PacketType::ClientToServerDisconnection: {
+            HandleClientToServerDisconnection(payload, packedAddr);
+            break;
+        }
+        case PacketType::Heartbeat: {
+            HandleHeartbeat(payload);
+            break;
+        }
+        case PacketType::ChatMessage: {
+            std::cout << "this is a chat message\n";
+            break;
         }
     }
 }
+
+
 
 void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packedAddr, const sockaddr_in& addr) {
     if(PackedAddressToIndex.find(packedAddr) == PackedAddressToIndex.end()) { //this means the connection is a brand new one
@@ -213,7 +180,7 @@ void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packe
         ServerToClientHandshakePacket BackPacket;
         BackPacket.ConnectionID = newConnection.ConnectionID;
         BackPacket.PlayerEntityID = newConnection.PlayerEntityID;
-        SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, packetHeader, BackPacket, addr);
+        SendPacket<ServerToClientHandshakePacket>(packetHeader, BackPacket, addr);
     }
     else { //this means the connection already exists but is still in a "Connecting" state on the client side hence why it is repeating the packet
         PacketHeader packetHeader;
@@ -222,7 +189,7 @@ void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packe
         ServerToClientHandshakePacket BackPacket;
         BackPacket.ConnectionID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].ConnectionID;
         BackPacket.PlayerEntityID = m_ConnectedClients[PackedAddressToIndex[packedAddr]].PlayerEntityID;
-        SendPacket<ServerToClientHandshakePacket>(UDPServerSocket, packetHeader, BackPacket, addr);
+        SendPacket<ServerToClientHandshakePacket>(packetHeader, BackPacket, addr);
     }
 }
 void NetworkManager::HandleClientToServerDisconnection(char* payload, uint64_t packedAddr) {
@@ -259,5 +226,5 @@ void NetworkManager::HandleHeartbeat(char* payload) {
     PacketHeader packetHeader;
     packetHeader.type = PacketType::Heartbeat;
     
-    SendPacket<ClientToServerDiconnectionPacket>(UDPServerSocket, packetHeader, *packet, connection.udpAddr);
+    SendPacket<ClientToServerDiconnectionPacket>(packetHeader, *packet, connection.udpAddr);
 }

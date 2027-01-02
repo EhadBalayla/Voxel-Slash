@@ -1,11 +1,10 @@
 #pragma once
-#include <WinSock2.h>
-#include <thread>
-#include <mutex>
+#include "Core Stuff/NetworkBase.h"
 #include <vector>
 
-#include "Core Stuff/ReliablePacketsHandler.h"
 
+
+class Chunk;
 enum class ConnectionState : uint8_t {
     Connecting, 
     Connected,
@@ -19,7 +18,7 @@ struct ConnectionData {
     uint64_t PlayerEntityID;
 };
 
-class NetworkManager {
+class NetworkManager : public NetworkBase {
 public:
     bool Create(char* IP, uint16_t Port);
     void Terminate();
@@ -30,15 +29,9 @@ public:
     void SendEntitiesData();
     void SendAClientAllChunks(uint64_t ConnectionID);
     void SendClientAChunk(Chunk* chunk, const ConnectionData& connection);
+protected:
+    void OnPacket(PacketType type, char* payload, uint64_t packedAddr, sockaddr_in addr) override;
 private:
-    //the networking shenanigans
-    SOCKET UDPServerSocket;
-    std::thread ServerThread;
-    bool ThreadRunning = true;
-    void ServerLoop();
-    ReliablePacketsHandler reliablePacketsHandler;
-
-
 
     //the connection informations
     uint64_t connectionToken = 0;

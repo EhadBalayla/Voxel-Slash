@@ -1,7 +1,5 @@
 #pragma once
 //literally a header file for declaring all packets LMAO
-
-#include "Chunk.h"
 #include <glm/glm.hpp>
 
 enum class PacketType : uint8_t {
@@ -16,6 +14,8 @@ enum class PacketType : uint8_t {
     EntityPacketType,
     ChatMessage
 };
+
+constexpr int ChunkSpliceSize = 1100; //the size of a splice of a chunk to fit within the range of a UDP packet
 
 #pragma pack(push, 1)
 //the header of the packet which includes the packet type and some more info
@@ -54,7 +54,7 @@ struct ChunkPacket {
     size_t total_compressed_size;
     int32_t totalSplitCount = 0;
     int32_t SpliceIndex = 0;
-    char SplitBuffer[1100];
+    char SplitBuffer[ChunkSpliceSize];
 };
 struct InputStatePacket {
     uint64_t ConnectionID;
@@ -64,14 +64,3 @@ struct InputStatePacket {
     bool RightInput;
 };
 #pragma pack(pop)
-
-#include <WinSock2.h>
-template<typename T>
-void SendPacket(SOCKET socket, PacketHeader header, const T& packet, const sockaddr_in& addr) {
-    char buffer[sizeof(PacketHeader) + sizeof(T)];
-
-    *(PacketHeader*)buffer = header;
-    memcpy(buffer + sizeof(PacketHeader), &packet, sizeof(T));
-    
-    sendto(socket, buffer, sizeof(PacketHeader) + sizeof(T), 0, (sockaddr*)&addr, sizeof(addr));
-}

@@ -17,6 +17,7 @@ public:
     //chunk recreation data (for when streamed over the network)
     char* compressedBuffer = nullptr;
     int SplicesAdded = 0;
+    bool CompletedReconstruction = false;
     
 
     //raw chunk data

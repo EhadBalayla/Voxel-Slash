@@ -2,6 +2,7 @@
 #include "../core managers/app.h"
 
 #include "../ClientSideStuff/ClientChunk.h"
+#include "Core Stuff/Chunk.h"
 
 bool IsChunkInRenderDistance(Chunk* c) {
     /*int ChunkX = GApp->m_Player->ChunkCoordX;

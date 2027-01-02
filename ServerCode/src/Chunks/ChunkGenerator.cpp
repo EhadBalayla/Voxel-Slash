@@ -70,7 +70,7 @@ ChunkGenerator::ChunkGenerator(int64_t seed) {
 void ChunkGenerator::GenerateChunk(Chunk* c) {
     for(int x = 0; x < Chunk_Length; ++x) {
         for(int z = 0; z < Chunk_Length; ++z) {
-            c->m_Blocks[IndexAt(x, 0, z)] = BlockType::Grass;
+            c->m_Blocks[IndexAt(x, 0, z)] = BlockType::Stone;
         }
     }
 

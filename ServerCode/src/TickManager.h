@@ -12,4 +12,6 @@ private:
 
     bool ThreadLooping = true;
     void TickLoop();
+
+    float DeltaTime = 0.0f;
 };

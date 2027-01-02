@@ -20,7 +20,7 @@ void Window::TerminateGLFW() {
 
 
 
-void Window::CreateWindow(const char* name, int Width, int Height, bool Resizing) {
+void Window::MakeWindow(const char* name, int Width, int Height, bool Resizing) {
 	//same with context, to save on a constructor, 
 	//and this function is guaranteed to be called before anyone accesses the pointer anyways
 	GWindow = this;

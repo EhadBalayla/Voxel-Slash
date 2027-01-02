@@ -1,8 +1,6 @@
 #pragma once
-#include <thread>
-#include <WinSock2.h>
+#include "Core Stuff/NetworkBase.h"
 
-#include "Core Stuff/ReliablePacketsHandler.h"
 
 #include <string>
 
@@ -12,7 +10,7 @@ enum class ClientConnectionState {
     Connected,
 };
 
-class ClientNetworkManager {
+class ClientNetworkManager : public NetworkBase {
 public:
     //for starting and ending WinSock
     void InitializeNetwork();
@@ -28,16 +26,12 @@ public:
     ClientConnectionState connectState = ClientConnectionState::Disconnected;
     uint64_t ConnectionID = 0;
     uint64_t PlayerEntityID = 0;
-    
-    //networking shenanigans
-    SOCKET UDPSocket = INVALID_SOCKET;
-    std::thread NetworkThread;
-    bool ThreadRunning = true;
-    void NetworkThreadLoop();
-    ReliablePacketsHandler reliablePacketsHandler;
 
     //placeholders
     char playerName[32]; //the player display name for now
     std::string IPToConnectTo;
     uint16_t PortToConnectTO;
+
+protected:
+    void OnPacket(PacketType type, char* payload, uint64_t packedAddr, sockaddr_in addr) override;
 };

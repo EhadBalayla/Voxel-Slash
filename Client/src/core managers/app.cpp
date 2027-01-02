@@ -49,7 +49,7 @@ void App::Init() {
     m_ClientNetworkManager.InitializeNetwork();
 
     Window::InitGLFW();
-    m_Window.CreateWindow("Voxel Slash", Width, Height, true);
+    m_Window.MakeWindow("Voxel Slash", Width, Height, true);
     m_Window.MakeContext();
     glfwSetCursorPosCallback(m_Window.GetGLFWwindow(), mouse_callback);
     glfwSetKeyCallback(m_Window.GetGLFWwindow(), key_callback);
@@ -334,7 +334,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
                 PacketHeader header;
                 header.type = PacketType::ChatMessage;
                 EntityPacket tempPacket;
-                GApp->m_ClientNetworkManager.reliablePacketsHandler.SendReliablePacket<EntityPacket>(GApp->m_ClientNetworkManager.UDPSocket, header, tempPacket, GApp->m_ClientNetworkManager.currentAddress);
+                GApp->m_ClientNetworkManager.SendReliablePacket<EntityPacket>(header, tempPacket, GApp->m_ClientNetworkManager.currentAddress);
             }
             else if(action == GLFW_RELEASE) {
 
