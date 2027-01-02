@@ -55,7 +55,7 @@ void EntityManager::DeleteEntity(uint64_t id) {
     idToIdx.erase(it);
 
 }
-Entity EntityManager::GetEntity(uint64_t id) {
+Entity& EntityManager::GetEntity(uint64_t id) {
     std::lock_guard<std::mutex> lock(enttArrMTX);
     return entities[idToIdx[id]];
 }

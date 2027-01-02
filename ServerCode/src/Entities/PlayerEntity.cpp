@@ -74,7 +74,7 @@ void MoveAndCollide(Entity* self, float DeltaTime) {
 
 
 
-	/*pPos = fPos + glm::i64vec3(0, 0, 1);
+	pPos = fPos + glm::i64vec3(0, 0, 1);
 	nPos = fPos + glm::i64vec3(0, 0, -1);
 	pBlock = GServer->m_ChunkManager.GetBlockAt(pPos.x, pPos.y, pPos.z);
 	nBlock = GServer->m_ChunkManager.GetBlockAt(nPos.x, nPos.y, nPos.z);
@@ -104,7 +104,7 @@ void MoveAndCollide(Entity* self, float DeltaTime) {
 	else if (dx < 0.0 && nBlock != BlockType::Air && Intersects(blockHitbox.MovedTo(nPos), self->Data.aabb.MovedTo(newPos))) {
 		newPos.x = nPos.x + 1.0 + self->Data.aabb.max.x;
 		pData->velocity.x = 0.0;
-	}*/
+	}
 	
 	self->Position = newPos;
 }

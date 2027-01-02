@@ -143,6 +143,10 @@ void NetworkManager::OnPacket(PacketType type, char* payload, uint64_t packedAdd
             std::cout << "this is a chat message\n";
             break;
         }
+        case PacketType::InputPacketType: {
+            HandleInputSnapshot(payload);
+            break;
+        }
     }
 }
 
@@ -225,4 +229,18 @@ void NetworkManager::HandleHeartbeat(char* payload) {
     packetHeader.type = PacketType::Heartbeat;
     
     SendPacket<ClientToServerDiconnectionPacket>(packetHeader, *packet, connection.udpAddr);
+}
+#include "Entities/PlayerEntity.h"
+void NetworkManager::HandleInputSnapshot(char* payload) {
+    InputStatePacket* packet = (InputStatePacket*)payload;
+
+    ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[packet->ConnectionID]];
+    Entity playerEntity = GServer->m_EntityManager.GetEntity(connection.PlayerEntityID);
+
+    PlayerData* playerData = (PlayerData*)playerEntity.ExtraData;
+    playerData->IsForward = packet->ForwardInput;
+    playerData->IsBackward = packet->BackwardInput;
+    playerData->IsLeft = packet->LeftInput;
+    playerData->IsRight = packet->RightInput;
+    playerData->IsJump = packet->JumpInput;
 }

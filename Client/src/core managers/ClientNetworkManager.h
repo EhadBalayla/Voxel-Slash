@@ -21,11 +21,19 @@ public:
     void SendHeartbeat();
     void Disconnect();
 
+    //other send methods
+    void SendInputSnapshot();
+
     //player info
     sockaddr_in currentAddress;
     ClientConnectionState connectState = ClientConnectionState::Disconnected;
     uint64_t ConnectionID = 0;
     uint64_t PlayerEntityID = 0;
+    bool IsForwardInput = false;
+    bool IsBackwardInput = false;
+    bool IsLeftInput = false;
+    bool IsRightInput = false;
+    bool IsJumpInput = false;
 
     //placeholders
     char playerName[32]; //the player display name for now

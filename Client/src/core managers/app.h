@@ -74,6 +74,7 @@ public:
     GameState state = GameState::MainMenu;
     int waitingFrames = 0;
     float WaitTime = 0.0f;
+    float InputSnapshotWaitTime = 0.0f;
 private:
     void RegisterAllBlocks();
 

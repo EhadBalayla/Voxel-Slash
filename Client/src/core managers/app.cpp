@@ -209,9 +209,14 @@ void App::Loop() {
                 else {
                     if(WaitTime >= 1.0f) {
                         WaitTime = 0.0f;
-                        GApp->m_ClientNetworkManager.SendHeartbeat();
+                        m_ClientNetworkManager.SendHeartbeat();
                     }
                     WaitTime += deltaTime;
+                    if(InputSnapshotWaitTime >= 0.016) {
+                        InputSnapshotWaitTime = 0.0f;
+                        m_ClientNetworkManager.SendInputSnapshot();
+                    }
+                    InputSnapshotWaitTime += deltaTime;
 
                     Canvas* debugMenuHUD = m_TempMod->GetAllCanvases()["DebugMenuHUD"];
                     debugMenuHUD->Tick();
@@ -330,46 +335,42 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     if(GApp->state == GameState::Multiplayer && GApp->m_ClientNetworkManager.connectState == ClientConnectionState::Connected) {
         if(key == GLFW_KEY_SPACE) {
             if(action == GLFW_PRESS) {
-                
-                PacketHeader header;
-                header.type = PacketType::ChatMessage;
-                EntityPacket tempPacket;
-                GApp->m_ClientNetworkManager.SendReliablePacket<EntityPacket>(header, tempPacket, GApp->m_ClientNetworkManager.currentAddress);
+                GApp->m_ClientNetworkManager.IsJumpInput = true;
             }
             else if(action == GLFW_RELEASE) {
-
+                GApp->m_ClientNetworkManager.IsJumpInput = false;
             }
         }
         if(key == GLFW_KEY_W) {
             if(action == GLFW_PRESS) {
-                
+                GApp->m_ClientNetworkManager.IsForwardInput = true;
             }
             else if(action == GLFW_RELEASE) {
-                
+                GApp->m_ClientNetworkManager.IsForwardInput = false;
             }
         }
         if(key == GLFW_KEY_S) {
             if(action == GLFW_PRESS) {
-                
+                GApp->m_ClientNetworkManager.IsBackwardInput = true;
             }
             else if(action == GLFW_RELEASE) {
-                
+                GApp->m_ClientNetworkManager.IsBackwardInput = false;
             }
         }
         if(key == GLFW_KEY_A) {
             if(action == GLFW_PRESS) {
-                
+                GApp->m_ClientNetworkManager.IsLeftInput = true;
             }
             else if(action == GLFW_RELEASE) {
-                
+                GApp->m_ClientNetworkManager.IsLeftInput = false;
             }
         }
         if(key == GLFW_KEY_D) {
             if(action == GLFW_PRESS) {
-                
+                GApp->m_ClientNetworkManager.IsRightInput = true;
             }
             else if(action == GLFW_RELEASE) {
-                
+                GApp->m_ClientNetworkManager.IsRightInput = false;
             }
         }
     }

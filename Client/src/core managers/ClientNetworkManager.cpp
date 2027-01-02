@@ -69,6 +69,20 @@ void ClientNetworkManager::Disconnect() {
     connectState = ClientConnectionState::Disconnected;
 }
 
+void ClientNetworkManager::SendInputSnapshot() {
+    InputStatePacket packet;
+    packet.ConnectionID = ConnectionID;
+    packet.ForwardInput = IsForwardInput;
+    packet.BackwardInput = IsBackwardInput;
+    packet.LeftInput = IsLeftInput;
+    packet.RightInput = IsRightInput;
+    packet.JumpInput = IsJumpInput;
+
+    PacketHeader header;
+    header.type = PacketType::InputPacketType;
+
+    SendPacket<InputStatePacket>(header, packet, currentAddress);
+}
 
 
 void ClientNetworkManager::OnPacket(PacketType type, char* payload, uint64_t packedAddr, sockaddr_in addr) {
