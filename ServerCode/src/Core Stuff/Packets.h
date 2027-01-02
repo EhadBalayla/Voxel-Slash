@@ -12,6 +12,7 @@ enum class PacketType : uint8_t {
 
     ReliableAck,
 
+    ChunkPacketType,
     EntityPacketType,
     ChatMessage
 };
@@ -45,6 +46,10 @@ struct EntityPacket {
     uint64_t EntityID;
     glm::dvec3 pos;
     float rot;
+};
+struct ChunkPacket {
+    int32_t LOD;
+    int64_t ChunkX, ChunkY, ChunkZ;
 };
 struct InputStatePacket {
     uint64_t ConnectionID;

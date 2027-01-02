@@ -16,7 +16,7 @@ int main() {
         std::cout << "Server creation unsuccessful\n";
         return 1;
     }
-    server.m_ChunkManager.UpdateChunks(0, 0, 0, 0, 0, 0);
+    server.m_ChunkManager.UpdateChunks(0, 0, 0);
     while(true) {
         std::string cmd;
         std::cin >> cmd;

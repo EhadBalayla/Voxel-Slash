@@ -66,8 +66,6 @@ void ClientNetworkManager::Disconnect() {
     SendPacket<ClientToServerDiconnectionPacket>(UDPSocket, header, packet, currentAddress);
 
     connectState = ClientConnectionState::Disconnected;
-
-    std::cout << "So i ended up disconnecting from the server\n";
 }
 
 #include "app.h"
@@ -81,6 +79,22 @@ void ClientNetworkManager::NetworkThreadLoop() {
         PacketHeader* header = (PacketHeader*)clientRecieveBuff;
         char* payload = (char*)((PacketHeader*)clientRecieveBuff + 1);
 
+        if(header->IsReliable) {
+            std::cout << "Client got a reliable packet, sending back an ACK packet\n";
+            
+            payload = clientRecieveBuff + sizeof(PacketHeader) + sizeof(ReliablePacketHeader);
+
+            ReliablePacketHeader* reliableHeader = (ReliablePacketHeader*)(clientRecieveBuff + sizeof(PacketHeader));
+
+            PacketHeader ackHeader;
+            ackHeader.type = PacketType::ReliableAck;
+
+            ReliableAckPacket relPacket;
+            relPacket.ReliableID = reliableHeader->ReliableID;
+
+            SendPacket<ReliableAckPacket>(UDPSocket, ackHeader, relPacket, addr);
+        }
+
         switch(header->type) {
             case PacketType::ServerToClientHandshake: {
                 ServerToClientHandshakePacket* packet = (ServerToClientHandshakePacket*)payload;
@@ -88,11 +102,9 @@ void ClientNetworkManager::NetworkThreadLoop() {
                 PlayerEntityID = packet->PlayerEntityID;
 
                 connectState = ClientConnectionState::Connected;
-                std::cout << "I managed to connect to the server with a connection ID of - " << ConnectionID << "\n";
                 break;
             }
             case PacketType::Heartbeat: {
-                std::cout << "recieved a heartbeat packet from the server\n";
                 break;
             }
             case PacketType::ReliableAck: {
@@ -100,13 +112,17 @@ void ClientNetworkManager::NetworkThreadLoop() {
                 break;
             }
             case PacketType::EntityPacketType: {
-                std::cout << "got a entity packet\n";
-
                 EntityPacket* packet = (EntityPacket*)payload;
                 if(packet->EntityID == PlayerEntityID) {
                     GApp->m_MPWorld->m_ClientEntityManager.playerPos = packet->pos;
                     GApp->m_MPWorld->m_ClientEntityManager.playerRot = packet->rot;
                 }
+                break;
+            }
+            case PacketType::ChunkPacketType: {
+                ChunkPacket* packet = (ChunkPacket*)payload;
+                GApp->m_MPWorld->m_ClientChunkManager.AddNewChunk(glm::i64vec3(packet->ChunkX, packet->ChunkY, packet->ChunkZ), nullptr, false, packet->LOD);
+                std::cout << "the Client got a chunk at: X - " << packet->ChunkX << ", Y - " << packet->ChunkY << ", Z - " << packet->ChunkZ << ", LOD - " << packet->LOD << "\n";
                 break;
             }
         }

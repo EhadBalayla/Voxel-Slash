@@ -12,7 +12,7 @@ inline int GetLODSize(int LOD) { return 1 << LOD; }
 class Chunk {
 public:
     //raw chunk data
-    int LOD;
+    int32_t LOD;
     int64_t ChunkX, ChunkY, ChunkZ;
     BlockType m_Blocks[VOXEL_ARRAY_SIZE] {BlockType::Air};
 
@@ -21,9 +21,4 @@ public:
     bool IsGenerated = false;
     
     bool HasAnything = false;
-
-    uint32_t RefCount = 1;
-
-    void IncrementRefCount() {++RefCount;}
-    void DecrementRefCount() {--RefCount;}
 };

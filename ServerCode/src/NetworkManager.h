@@ -28,6 +28,8 @@ public:
 
     //those methods are temporary and i am not sure if i want to replicate the same code i had before but for now i'll just get it
     void SendEntitiesData();
+    void SendAClientAllChunks(uint64_t ConnectionID);
+    void SendClientAChunk(Chunk* chunk, const ConnectionData& connection);
 private:
     //the networking shenanigans
     SOCKET UDPServerSocket;

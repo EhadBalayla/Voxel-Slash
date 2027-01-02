@@ -74,7 +74,7 @@ void MoveAndCollide(Entity* self, float DeltaTime) {
 
 
 
-	pPos = fPos + glm::i64vec3(0, 0, 1);
+	/*pPos = fPos + glm::i64vec3(0, 0, 1);
 	nPos = fPos + glm::i64vec3(0, 0, -1);
 	pBlock = GServer->m_ChunkManager.GetBlockAt(pPos.x, pPos.y, pPos.z);
 	nBlock = GServer->m_ChunkManager.GetBlockAt(nPos.x, nPos.y, nPos.z);
@@ -104,7 +104,7 @@ void MoveAndCollide(Entity* self, float DeltaTime) {
 	else if (dx < 0.0 && nBlock != BlockType::Air && Intersects(blockHitbox.MovedTo(nPos), self->Data.aabb.MovedTo(newPos))) {
 		newPos.x = nPos.x + 1.0 + self->Data.aabb.max.x;
 		pData->velocity.x = 0.0;
-	}
+	}*/
 	
 	self->Position = newPos;
 }
@@ -126,7 +126,7 @@ void UpdateChunksAroundPlayer(Entity* player) {
             Data->ChunkCoordY = CurrentCoordY;
             Data->ChunkCoordZ = CurrentCoordZ;
 
-            GServer->m_ChunkManager.UpdateChunks(CurrentCoordX, CurrentCoordY, CurrentCoordZ, PrevCoordX, PrevCoordY, PrevCoordZ);
+            //GServer->m_ChunkManager.UpdateChunks(CurrentCoordX, CurrentCoordY, CurrentCoordZ);
         }
     }
 }
@@ -136,7 +136,7 @@ void UpdateChunksAroundPlayer(Entity* player) {
 void PlayerTick(Entity* self) {
     PlayerData* pData = reinterpret_cast<PlayerData*>(self->ExtraData);
 
-    UpdateChunksAroundPlayer(self);
+    //UpdateChunksAroundPlayer(self);
 	if (pData->IsJump) {
         if(pData->IsOnGround) pData->velocity.y = 10.0f;
     }
@@ -153,7 +153,7 @@ void PlayerTick(Entity* self) {
         pData->velocity += glm::vec3(-1.0f, 0.0f, 0.0f) * pData->acceleration * 10.0f;
     }
 
-    MoveAndCollide(self, 1.0 / 20.0f);
+    MoveAndCollide(self, 1.0 / 100.0f);
 }
 void* PlayerDataCreation() {
     PlayerData* pData = (PlayerData*)malloc(sizeof(PlayerData)); 

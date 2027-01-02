@@ -27,14 +27,14 @@ void ClientChunkManager::AddNewChunk(glm::i64vec3 coords, void* data, bool HasAn
     c->ChunkZ = coords.z;
     c->LOD = LOD;
     c->HasAnything = HasAnything;
-    memcpy((void*)c->m_Blocks, data, 32*32*32);
+    //memcpy((void*)c->m_Blocks, data, 32*32*32);
 
     {
         std::lock_guard<std::mutex> lock(LoadedChunksMTX[LOD]);
         MAP[coords] = c;
     }
 
-    if(HasAllNeighbors(coords, LOD)) {
+    /*if(HasAllNeighbors(coords, LOD)) {
         PushMesh(c);
     }
 
@@ -53,7 +53,7 @@ void ClientChunkManager::AddNewChunk(glm::i64vec3 coords, void* data, bool HasAn
 
         if (!ch->IsMeshed && HasAllNeighbors(n, LOD))
             PushMesh(ch);
-    }
+    }*/
 }
 void ClientChunkManager::RemoveChunk(glm::i64vec3 coords, int LOD) {
     auto& MAP = GetLoadedChunks(LOD);
@@ -82,38 +82,22 @@ ClientChunk* ClientChunkManager::GetChunk(glm::i64vec3 coords, int LOD) {
     if(MAP.find(coords) != MAP.end()) return MAP[coords];
     return nullptr;
 }
-
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 void ClientChunkManager::RenderChunks() {
-    std::queue<ClientChunk*> temp;
-    {
-        std::lock_guard<std::mutex> lock(RenderReadyMTX);
-        std::swap(temp, RenderReadyQueue);
-    }
-    while (!temp.empty()) {
-        RenderReadyChunks.push_back(temp.front());
-        temp.pop();
-    }
+    //all of this is a placeholder
+    GApp->m_BoxOutlineShader.Bind();
+    for(auto& pair : LoadedChunks[0]) {
+        ClientChunk* c = pair.second;
 
-    GApp->m_OpaqueShader.Bind();
-    for(auto it = RenderReadyChunks.begin(); it != RenderReadyChunks.end();) {
-        ClientChunk* c = *it;
+        glm::vec3 ChunkPos = {c->ChunkX * 32, c->ChunkY * 32, c->ChunkZ * 32};
+        glm::mat4 mat = glm::translate(glm::mat4(1.0f), ChunkPos);
+        mat = glm::scale(mat, glm::vec3(32.0f));
 
-        if(!c->IsRenderReady) {
-            c->IsRenderReady = true;
-            c->UploadMeshData();
-            ++it;
-        }
-        else {  
-            if(c->IsMarkedForDeletion) {
-                it = RenderReadyChunks.erase(it);
-                continue;
-                //temporarily erase chunk without erasing RAM or freeing VRAM cause i am NOT dealing with Vulkan syncronization issues at THIS moment in time okay no fucking way.
-            }
-            ++it;
-            if(c->LOD > 0 && !ShouldLODRender(c)) continue;
-
-            c->Render();
-        }
+        GApp->m_ChunkRenderer.SetTrans(mat);
+        VkDescriptorSet sets[] = { GApp->m_ChunkRenderer.GetChunksSet(GContext->currentFrame) };
+        vkCmdBindDescriptorSets(GApp->m_Renderer.GetFrameCommandBuffer(), VK_PIPELINE_BIND_POINT_GRAPHICS, GApp->m_ChunkRenderer.GetChunksPipelineLayout(), 0, 1, sets, 0, nullptr);        
+        vkCmdDraw(GApp->m_Renderer.GetFrameCommandBuffer(), 24, 1, 0, 0);
     }
 }
 

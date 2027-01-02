@@ -81,6 +81,25 @@ void NetworkManager::SendEntitiesData() {
         }
     }
 }
+void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connection) {
+    ChunkPacket packet;
+    packet.LOD = chunk->LOD;
+    packet.ChunkX = chunk->ChunkX;
+    packet.ChunkY = chunk->ChunkY;
+    packet.ChunkZ = chunk->ChunkZ; 
+
+    PacketHeader header;
+    header.type = PacketType::ChunkPacketType;
+
+    reliablePacketsHandler.SendReliablePacket<ChunkPacket>(UDPServerSocket, header, packet, connection.udpAddr);
+}
+void NetworkManager::SendAClientAllChunks(uint64_t ConnectionID) {
+    ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[ConnectionID]];
+
+    for(auto& pair : GServer->m_ChunkManager.GetChunkProvider().GetAllChunks(0)) {
+        SendClientAChunk(pair.second, connection);
+    }
+}
 
 
 
@@ -145,7 +164,7 @@ void NetworkManager::HandleClientToServerHandshake(char* payload, uint64_t packe
         newConnection.udpAddr = addr;
         memcpy(newConnection.displayName, packet->displayName, sizeof(ClientToServerHandshake));
         newConnection.ConnectionID = connectionToken;
-        newConnection.PlayerEntityID = GServer->m_EntityManager.SpawnEntity("Player");
+        newConnection.PlayerEntityID = GServer->m_EntityManager.SpawnEntity("Player", glm::dvec3(10.0));
 
         {
             std::lock_guard<std::mutex> lock(ClientsMutex);
@@ -206,6 +225,8 @@ void NetworkManager::HandleHeartbeat(char* payload) {
     ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[packet->ConnectionID]];
     if(connection.connectionState == ConnectionState::Connecting) {
         connection.connectionState = ConnectionState::Connected;
+
+        SendAClientAllChunks(connection.ConnectionID);
     }
 
     PacketHeader packetHeader;

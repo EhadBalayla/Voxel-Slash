@@ -2,8 +2,7 @@
 #include <mutex>
 #include <glm/glm.hpp>
 #include <unordered_map>
-#include <unordered_set>
-
+#include <vector>
 
 namespace std {
 	template<>
@@ -29,14 +28,14 @@ class ChunkProvider {
 public:
     ChunkProvider(ChunkManager* manager);
     ~ChunkProvider();
+    void StartupProvider(int LODCount);
 
     ChunkManager* owningManager;
 
     Chunk* ProvideChunk(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ, int LOD);
-    void UnprovideChunk(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ, int LOD);
     std::unordered_map<glm::i64vec3, Chunk*>& GetAllChunks(int LOD);
 private:
-    std::unordered_map<glm::i64vec3, Chunk*> chunks[6];
+    std::vector<std::unordered_map<glm::i64vec3, Chunk*>> chunks;
     std::mutex MTX[6];
 
     bool IsValidChunk(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ, int LOD);

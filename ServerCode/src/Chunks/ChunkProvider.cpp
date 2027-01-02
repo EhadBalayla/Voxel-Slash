@@ -1,11 +1,15 @@
 #include "ChunkProvider.h"
 #include "../Core Stuff/Chunk.h"
 #include "ChunkManager.h"
+#include <iostream>
 
 
 ChunkProvider::ChunkProvider(ChunkManager* manager) : owningManager(manager) {}
 ChunkProvider::~ChunkProvider() {}
 
+void ChunkProvider::StartupProvider(int LODCount) {
+    chunks.resize(LODCount);
+}
 
 Chunk* ChunkProvider::ProvideChunk(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ, int LOD) {
     {
@@ -23,19 +27,7 @@ Chunk* ChunkProvider::ProvideChunk(int64_t ChunkX, int64_t ChunkY, int64_t Chunk
     }
     return c;
 }
-#include <iostream>
 #include "../Server.h"
-void ChunkProvider::UnprovideChunk(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ, int LOD) {
-    auto& map = GetAllChunks(LOD);
-    Chunk* c;
-    {
-        std::lock_guard<std::mutex> lock(MTX[LOD]);
-        c = map[glm::i64vec3(ChunkX, ChunkY, ChunkZ)];
-        map.erase(glm::i64vec3(ChunkX, ChunkY, ChunkZ));
-    }
-    delete c;
-    //std::cout << "[SERVER]: Deleted chunk at: " << ChunkX << ", " << ChunkY << ", " << ChunkZ << "... at LOD level: " << LOD <<"\n";
-}
 std::unordered_map<glm::i64vec3, Chunk*>& ChunkProvider::GetAllChunks(int LOD) {
     return chunks[LOD];
 }
