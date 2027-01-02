@@ -91,9 +91,8 @@ void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connec
     compress2((Bytef*)buffer, &comp_size, (const Bytef*)chunk->m_Blocks, VOXEL_ARRAY_SIZE, Z_BEST_SPEED);
 
     int splitCount = 1;
-    if(comp_size > ChunkSpliceSize) {
-        splitCount = comp_size / ChunkSpliceSize;
-        if(comp_size % ChunkSpliceSize == 0) ++splitCount;
+    if (comp_size > ChunkSpliceSize) {
+        splitCount = static_cast<int>((comp_size + ChunkSpliceSize - 1) / ChunkSpliceSize);
     }
 
     ChunkPacket packet;
@@ -107,10 +106,9 @@ void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connec
     for(int i = 0; i < splitCount; ++i) {
         packet.SpliceIndex = i;
 
-        size_t sizeToCopy = ChunkSpliceSize;
-        if(i == splitCount - 1) {
-            sizeToCopy = comp_size - i * ChunkSpliceSize;
-        }
+        size_t offset = static_cast<size_t>(i) * static_cast<size_t>(ChunkSpliceSize);
+        size_t remaining = static_cast<size_t>(comp_size) - offset;
+        size_t sizeToCopy = remaining < static_cast<size_t>(ChunkSpliceSize) ? remaining : static_cast<size_t>(ChunkSpliceSize);
         memcpy(packet.SplitBuffer, buffer + i * ChunkSpliceSize, sizeToCopy); 
 
         SendReliablePacket<ChunkPacket>(header, packet, connection.udpAddr);

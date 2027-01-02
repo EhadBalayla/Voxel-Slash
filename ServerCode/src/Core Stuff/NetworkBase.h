@@ -40,6 +40,8 @@ private:
 
 
 public:
+    virtual ~NetworkBase() = default;
+
     //the packet sending methods
     template<typename T>
     void SendReliablePacket(PacketHeader header, const T& Packet, const sockaddr_in& addr) {

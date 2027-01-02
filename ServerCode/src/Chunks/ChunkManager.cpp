@@ -35,7 +35,8 @@ void ChunkManager::UpdateChunks(int64_t ChunkX, int64_t ChunkY, int64_t ChunkZ) 
 	    		    if (dx != r && dy != r && dz != r && dx != -r && dy != -r && dz != -r) continue;
 	    		    
                     Chunk* c = m_ChunkProvider.ProvideChunk(dx, dy, dz, 0);
-                    m_ChunkGenerator.GenerateChunk(c);                  
+                    m_ChunkGenerator.GenerateChunk(c);  
+                    m_ChunkGenerator.ReplaceBlocks(c);                
                 }
 	        }
 	    }

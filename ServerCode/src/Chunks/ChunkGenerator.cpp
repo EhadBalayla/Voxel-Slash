@@ -68,13 +68,8 @@ ChunkGenerator::ChunkGenerator(int64_t seed) {
     detailNoise.SetFractalGain(0.4f);
 }
 void ChunkGenerator::GenerateChunk(Chunk* c) {
-    for(int x = 0; x < Chunk_Length; ++x) {
-        for(int z = 0; z < Chunk_Length; ++z) {
-            c->m_Blocks[IndexAt(x, 0, z)] = BlockType::Stone;
-        }
-    }
 
-    /*int LODSize = GetLODSize(c->LOD);
+    int LODSize = GetLODSize(c->LOD);
 
     for(int x = 0; x < Chunk_Length; x++) {
         int WorldX = x * LODSize + c->ChunkX * Chunk_Length * LODSize;
@@ -137,7 +132,7 @@ void ChunkGenerator::GenerateChunk(Chunk* c) {
                 }
             }
         }
-    }*/
+    }
 }
 void ChunkGenerator::ReplaceBlocks(Chunk* c) {
     for(int x = 0; x < Chunk_Length; x++) {
