@@ -93,6 +93,7 @@ void App::Init() {
                 ServerProperties props = {"127.0.0.1", 27015};
                 GApp->m_LocalServer = new Server;
                 GApp->m_LocalServer->Create(props);
+                GApp->m_LocalServer->m_ChunkManager.UpdateChunks(0, 0, 0);
                 GApp->state = GameState::Multiplayer;
             };
         }

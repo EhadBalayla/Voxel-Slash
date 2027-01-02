@@ -67,8 +67,9 @@ void ClientNetworkManager::Disconnect() {
 
     connectState = ClientConnectionState::Disconnected;
 }
-
+#include <zlib.h>
 #include "app.h"
+#include "../ClientSideStuff/ClientChunk.h"
 char clientRecieveBuff[1400];
 void ClientNetworkManager::NetworkThreadLoop() {
     while(ThreadRunning) {
@@ -121,8 +122,31 @@ void ClientNetworkManager::NetworkThreadLoop() {
             }
             case PacketType::ChunkPacketType: {
                 ChunkPacket* packet = (ChunkPacket*)payload;
-                GApp->m_MPWorld->m_ClientChunkManager.AddNewChunk(glm::i64vec3(packet->ChunkX, packet->ChunkY, packet->ChunkZ), nullptr, false, packet->LOD);
-                std::cout << "the Client got a chunk at: X - " << packet->ChunkX << ", Y - " << packet->ChunkY << ", Z - " << packet->ChunkZ << ", LOD - " << packet->LOD << "\n";
+
+                ClientChunk* chunk = GApp->m_MPWorld->m_ClientChunkManager.CreateChunk(glm::i64vec3(packet->ChunkX, packet->ChunkY, packet->ChunkZ), packet->LOD);
+
+                if(chunk->SplicesAdded == 0) {
+                    chunk->compressedBuffer = (char*)malloc(packet->total_compressed_size);
+                }
+
+                size_t sizeToCopy = 1100;
+                if(packet->SpliceIndex == packet->totalSplitCount - 1) {
+                    sizeToCopy = packet->total_compressed_size - packet->SpliceIndex * 1100;
+                }
+                memcpy(chunk->compressedBuffer + packet->SpliceIndex * 1100, packet->SplitBuffer, sizeToCopy);
+
+                ++chunk->SplicesAdded;
+
+                if(chunk->SplicesAdded == packet->totalSplitCount) {
+                    uLongf sze = VOXEL_ARRAY_SIZE;
+                    uncompress((Bytef*)chunk->m_Blocks, &sze, (Bytef*)chunk->compressedBuffer, (uLong)packet->total_compressed_size);
+                    free(chunk->compressedBuffer);
+                    chunk->compressedBuffer = nullptr;
+
+                    //and from here on the chunk can finally be added to meshing
+                    GApp->m_MPWorld->m_ClientChunkManager.PushMesh(chunk);
+                }
+
                 break;
             }
         }

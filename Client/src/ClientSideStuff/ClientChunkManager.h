@@ -16,19 +16,19 @@ public:
     ClientChunkManager();
     ~ClientChunkManager();
 
-    void AddNewChunk(glm::i64vec3 coords, void* data, bool HasAnything, int LOD);
+    ClientChunk* CreateChunk(glm::i64vec3 coords, int LOD); //creates an empty chunk that needs to be filled before finalizing
     void RemoveChunk(glm::i64vec3 coords, int LOD);
     std::unordered_map<glm::i64vec3, ClientChunk*>& GetLoadedChunks(int LOD);
     ClientChunk* GetChunk(glm::i64vec3 coords, int LOD);
 
     void RenderChunks(); //simply put... renders all chunks that are render ready
 
+    void PushMesh(ClientChunk* c);
 private:
     std::unordered_map<glm::i64vec3, ClientChunk*> LoadedChunks[6];
     std::mutex LoadedChunksMTX[6];
     bool HasAllNeighbors(glm::i64vec3 coords, int LOD);
 
-    void PushMesh(ClientChunk* c);
     void PushRenderReady(ClientChunk* c);
 
     bool ThreadRunning = true;

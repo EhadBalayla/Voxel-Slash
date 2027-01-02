@@ -60,34 +60,34 @@ void ClientChunk::GenerateMeshData() {
                     int nx, ny, nz;
                     nx = x + dx, ny = y + dy, nz = z + dz;
                     if (nx < 0) {
-                        BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX - 1, ChunkY, ChunkZ), LOD)->m_Blocks[IndexAt(32 - 1, ny, nz)];
-                        return b == BlockType::Air;
-                        //return true;
+                        //BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX - 1, ChunkY, ChunkZ), LOD)->m_Blocks[IndexAt(32 - 1, ny, nz)];
+                        //return b == BlockType::Air;
+                        return true;
                     }
                     else if (nx >= 32) {
-                        BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX + 1, ChunkY, ChunkZ), LOD)->m_Blocks[IndexAt(0, ny, nz)];
-                        return b == BlockType::Air;
-                        //return true;
+                        //BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX + 1, ChunkY, ChunkZ), LOD)->m_Blocks[IndexAt(0, ny, nz)];
+                        //return b == BlockType::Air;
+                        return true;
                     }
                     else if (ny < 0) {
-                        BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY - 1, ChunkZ), LOD)->m_Blocks[IndexAt(nx, 32 - 1, nz)];
-                        return b == BlockType::Air;
-                        //return true;
+                        //BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY - 1, ChunkZ), LOD)->m_Blocks[IndexAt(nx, 32 - 1, nz)];
+                        //return b == BlockType::Air;
+                        return true;
                     }
                     else if (ny >= 32) {
-                        BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY + 1, ChunkZ), LOD)->m_Blocks[IndexAt(nx, 0, nz)];
-                        return b == BlockType::Air;
-                        //return true;
+                        //BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY + 1, ChunkZ), LOD)->m_Blocks[IndexAt(nx, 0, nz)];
+                        //return b == BlockType::Air;
+                        return true;
                     }
                     else if (nz < 0) {
-                        BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY, ChunkZ - 1), LOD)->m_Blocks[IndexAt(nx, ny, 32 - 1)];
-                        return b == BlockType::Air;
-                        //return true;
+                        //BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY, ChunkZ - 1), LOD)->m_Blocks[IndexAt(nx, ny, 32 - 1)];
+                        //return b == BlockType::Air;
+                        return true;
                     }
                     else if (nz >= 32) {
-                        BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY, ChunkZ + 1), LOD)->m_Blocks[IndexAt(nx, ny, 0)];
-                        return b == BlockType::Air;
-                        //return true;
+                        //BlockType b = GApp->m_MPWorld->m_ClientChunkManager.GetChunk(glm::i64vec3(ChunkX, ChunkY, ChunkZ + 1), LOD)->m_Blocks[IndexAt(nx, ny, 0)];
+                        //return b == BlockType::Air;
+                        return true;
                     }
 
                     

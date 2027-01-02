@@ -14,6 +14,11 @@ struct ChunkMeshData {
 
 class ClientChunk {
 public:
+    //chunk recreation data (for when streamed over the network)
+    char* compressedBuffer = nullptr;
+    int SplicesAdded = 0;
+    
+
     //raw chunk data
     int LOD;
     int64_t ChunkX, ChunkY, ChunkZ;

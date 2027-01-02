@@ -81,17 +81,44 @@ void NetworkManager::SendEntitiesData() {
         }
     }
 }
+#include <zlib.h>
 void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connection) {
+    PacketHeader header;
+    header.type = PacketType::ChunkPacketType;
+
+
+    uLongf comp_size = compressBound(VOXEL_ARRAY_SIZE);
+    char* buffer = (char*)malloc(comp_size);
+
+    compress2((Bytef*)buffer, &comp_size, (const Bytef*)chunk->m_Blocks, VOXEL_ARRAY_SIZE, Z_BEST_SPEED);
+
+    int splitCount = 1;
+    if(comp_size > 1100) {
+        splitCount = comp_size / 1100;
+        if(comp_size % 1100 == 0) ++splitCount;
+    }
+
     ChunkPacket packet;
     packet.LOD = chunk->LOD;
     packet.ChunkX = chunk->ChunkX;
     packet.ChunkY = chunk->ChunkY;
-    packet.ChunkZ = chunk->ChunkZ; 
+    packet.ChunkZ = chunk->ChunkZ;
+    packet.total_compressed_size = comp_size;
+    packet.totalSplitCount = splitCount;
 
-    PacketHeader header;
-    header.type = PacketType::ChunkPacketType;
+    for(int i = 0; i < splitCount; ++i) {
+        packet.SpliceIndex = i;
 
-    reliablePacketsHandler.SendReliablePacket<ChunkPacket>(UDPServerSocket, header, packet, connection.udpAddr);
+        size_t sizeToCopy = 1100;
+        if(i == splitCount - 1) {
+            sizeToCopy = comp_size - i * 1100;
+        }
+        memcpy(packet.SplitBuffer, buffer + i * 1100, sizeToCopy); 
+
+        reliablePacketsHandler.SendReliablePacket<ChunkPacket>(UDPServerSocket, header, packet, connection.udpAddr);
+    }
+
+    free(buffer);
 }
 void NetworkManager::SendAClientAllChunks(uint64_t ConnectionID) {
     ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[ConnectionID]];

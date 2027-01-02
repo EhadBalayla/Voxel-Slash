@@ -50,6 +50,11 @@ struct EntityPacket {
 struct ChunkPacket {
     int32_t LOD;
     int64_t ChunkX, ChunkY, ChunkZ;
+
+    size_t total_compressed_size;
+    int32_t totalSplitCount = 0;
+    int32_t SpliceIndex = 0;
+    char SplitBuffer[1100];
 };
 struct InputStatePacket {
     uint64_t ConnectionID;
