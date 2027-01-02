@@ -13,7 +13,8 @@ enum class PacketType : uint8_t {
     ChunkPacketType,
     EntityPacketType,
     ChatMessage,
-    InputPacketType
+    InputPacketType,
+    EntityAddPacketType,
 };
 
 constexpr int ChunkSpliceSize = 1100; //the size of a splice of a chunk to fit within the range of a UDP packet
@@ -64,5 +65,8 @@ struct InputStatePacket {
     bool LeftInput;
     bool RightInput;
     bool JumpInput;
+};
+struct EntityAddPacket {
+    uint64_t EntityID = 0;
 };
 #pragma pack(pop)

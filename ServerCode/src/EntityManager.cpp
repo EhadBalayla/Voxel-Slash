@@ -10,6 +10,17 @@ void EntityManager::TickEntities() {
         e.Data.Tick(&e);
     }
 }
+void EntityManager::SendEntitiesData() {
+    std::lock_guard<std::mutex> lock(enttArrMTX);
+    for(auto& e : entities) {
+        EntityPacket data;
+        data.EntityID = e.ID;
+        data.pos = e.Position;
+        data.rot = e.Rotation;
+
+        GServer->m_NetworkManager.SendAllClientsAPacket<EntityPacket>(PacketType::EntityPacketType, data, false);
+    }
+}
 
 uint64_t EntityManager::SpawnEntity(std::string EntityID, glm::dvec3 Position, float Rotation) {
     //assuming the type always exists, cause i am too lazy for the moment to add simple check
@@ -28,7 +39,14 @@ uint64_t EntityManager::SpawnEntity(std::string EntityID, glm::dvec3 Position, f
         std::lock_guard<std::mutex> lock(enttArrMTX);
         entities.push_back(entity);
     }
-    
+
+    //sending every client that we officially spawned an entity
+        {
+            EntityAddPacket packet;
+            packet.EntityID = entity.ID;
+            GServer->m_NetworkManager.SendAllClientsAPacket<EntityAddPacket>(PacketType::EntityAddPacketType, packet, true);
+        }
+
     uint64_t currentID = NextEntityID;
     NextEntityID++;
 

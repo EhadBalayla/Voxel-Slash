@@ -26,9 +26,27 @@ public:
     std::vector<ConnectionData>& GetAllConnections() {return m_ConnectedClients;}
 
     //those methods are temporary and i am not sure if i want to replicate the same code i had before but for now i'll just get it
-    void SendEntitiesData();
+    void SendAClientAllEntities(uint64_t ConnectionID);
     void SendAClientAllChunks(uint64_t ConnectionID);
     void SendClientAChunk(Chunk* chunk, const ConnectionData& connection);
+
+    template<typename T>
+    void SendAllClientsAPacket(PacketType type, const T& Packet, bool IsReliable = false) {
+        std::lock_guard<std::mutex> lock(ClientsMutex);
+        if(m_ConnectedClients.empty()) return;
+
+        for(auto& Client : m_ConnectedClients) {
+            if(Client.connectionState == ConnectionState::Connected) { //if the client is either still connecting or timed out then HELL NAH bro
+                PacketHeader header;
+                header.type = type;
+
+                if(IsReliable)
+                    SendReliablePacket<T>(header, Packet, Client.udpAddr);
+                else
+                    SendPacket<T>(header, Packet, Client.udpAddr);
+            }
+        }
+    }
 protected:
     void OnPacket(PacketType type, char* payload, uint64_t packedAddr, sockaddr_in addr) override;
 private:

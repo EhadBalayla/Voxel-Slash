@@ -103,6 +103,17 @@ void ClientNetworkManager::OnPacket(PacketType type, char* payload, uint64_t pac
                 GApp->m_MPWorld->m_ClientEntityManager.playerPos = packet->pos;
                 GApp->m_MPWorld->m_ClientEntityManager.playerRot = packet->rot;
             }
+            else {
+                auto& map = GApp->m_MPWorld->m_ClientEntityManager.otherEntities;
+                auto& scndMap = GApp->m_MPWorld->m_ClientEntityManager.EntityIDToIndex;
+                for (auto it = map.begin(); it != map.end(); ++it) {
+                    ClientEntityData& entity = *it;
+                    if (entity.ID == packet->EntityID) {
+                        entity.pos = packet->pos;
+                        entity.rot = packet->rot;
+                    }
+                }
+            }
             break;
         }
         case PacketType::ChunkPacketType: {
@@ -133,6 +144,20 @@ void ClientNetworkManager::OnPacket(PacketType type, char* payload, uint64_t pac
 
                 //and from here on the chunk can finally be added to meshing
                 GApp->m_MPWorld->m_ClientChunkManager.PushMesh(chunk);
+            }
+            break;
+        }
+        case PacketType::EntityAddPacketType: {
+            EntityAddPacket* packet = (EntityAddPacket*)payload;
+
+            if(packet->EntityID != PlayerEntityID) {
+                auto& map = GApp->m_MPWorld->m_ClientEntityManager.otherEntities;
+                auto& scndMap = GApp->m_MPWorld->m_ClientEntityManager.EntityIDToIndex;
+
+                ClientEntityData newEntity;
+                newEntity.ID = packet->EntityID;
+                map.push_back(newEntity);
+                scndMap[packet->EntityID] = map.size() - 1;
             }
             break;
         }

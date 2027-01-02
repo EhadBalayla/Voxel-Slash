@@ -1,6 +1,7 @@
 #pragma once
 #include <glm/glm.hpp>
 #include <vector>
+#include <unordered_map>
 
 constexpr float SCameraHeight = 1.62f;
 constexpr float SCameraDistance = 5.0f;
@@ -31,5 +32,6 @@ public:
     float MouseSensitivity = 0.5f;
 
     std::vector<ClientEntityData> otherEntities;
+    std::unordered_map<uint64_t, size_t> EntityIDToIndex;
     void RenderOtherEntities();
 };

@@ -59,26 +59,6 @@ void NetworkManager::Terminate() {
 
 #include "Server.h"
 
-void NetworkManager::SendEntitiesData() {
-    std::lock_guard<std::mutex> lock(ClientsMutex);
-    if(m_ConnectedClients.empty()) return;
-
-    for(auto& client : m_ConnectedClients) {
-        if(client.connectionState == ConnectionState::Connected) { //again i know it isn't thread safe, but i mean i do not really care i just want to get it running first, then i will have mutexes or some shit
-            for(auto& e : GServer->m_EntityManager.GetAllEntities()) {
-                EntityPacket data;
-                data.EntityID = e.ID;
-                data.pos = e.Position;
-                data.rot = e.Rotation;
-
-                PacketHeader header;
-                header.type = PacketType::EntityPacketType;
-
-                SendPacket<EntityPacket>(header, data, client.udpAddr);
-            }
-        }
-    }
-}
 #include <zlib.h>
 void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connection) {
     PacketHeader header;
@@ -115,6 +95,19 @@ void NetworkManager::SendClientAChunk(Chunk* chunk, const ConnectionData& connec
     }
 
     free(buffer);
+}
+void NetworkManager::SendAClientAllEntities(uint64_t ConnectionID) {
+    ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[ConnectionID]];
+
+    for(auto& Entity : GServer->m_EntityManager.GetAllEntities()) {
+        EntityAddPacket packet;
+        packet.EntityID = Entity.ID;
+
+        PacketHeader header;
+        header.type = PacketType::EntityAddPacketType;
+
+        SendReliablePacket<EntityAddPacket>(header, packet, connection.udpAddr);
+    }
 }
 void NetworkManager::SendAClientAllChunks(uint64_t ConnectionID) {
     ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[ConnectionID]];
@@ -220,8 +213,10 @@ void NetworkManager::HandleHeartbeat(char* payload) {
     ClientToServerDiconnectionPacket* packet = (ClientToServerDiconnectionPacket*)payload;
     ConnectionData& connection = m_ConnectedClients[ConnectionIDToIndex[packet->ConnectionID]];
     if(connection.connectionState == ConnectionState::Connecting) {
+
         connection.connectionState = ConnectionState::Connected;
 
+        SendAClientAllEntities(connection.ConnectionID);
         SendAClientAllChunks(connection.ConnectionID);
     }
 

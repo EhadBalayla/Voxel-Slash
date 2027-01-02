@@ -27,8 +27,7 @@ void TickManager::TickLoop() {
         GServer->m_NetworkManager.ResendPendingReliablePackets(DeltaTime);
         
         GServer->m_EntityManager.TickEntities();
-
-        GServer->m_NetworkManager.SendEntitiesData();
+        GServer->m_EntityManager.SendEntitiesData();
 
 
         auto tickEnd = std::chrono::steady_clock::now();

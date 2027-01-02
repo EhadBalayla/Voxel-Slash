@@ -153,7 +153,7 @@ void PlayerTick(Entity* self) {
         pData->velocity += glm::vec3(-1.0f, 0.0f, 0.0f) * pData->acceleration * 10.0f;
     }
 
-    MoveAndCollide(self, 1.0 / 100.0f);
+    MoveAndCollide(self, 1.0 / 50.0f);
 }
 void* PlayerDataCreation() {
     PlayerData* pData = (PlayerData*)malloc(sizeof(PlayerData)); 
